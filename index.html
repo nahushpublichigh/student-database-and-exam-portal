@@ -1260,13 +1260,13 @@
             #all-class-tt-print-area { display: block !important; position: absolute; top: 0; left: 0; width: 100%; page: all-class-tt-page; }
         }
         @page all-class-tt-page { size: A4 landscape; margin: 6mm; }
-        /* ALL CLASS TIME TABLE - DATE-WISE MATRIX (rows = date, columns = class) */
-        .actt-matrix { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        /* ALL CLASS TIME TABLE - DATE COLUMNS, CLASS ROWS */
+        .actt-matrix { width: 100%; border-collapse: collapse; table-layout: auto; }
         .actt-matrix th, .actt-matrix td { border: 1px solid #475569; padding: 4px 3px; text-align: center; font-size: 8pt; word-break: break-word; vertical-align: middle; }
-        .actt-matrix thead th { background: var(--primary); color: #fff; font-weight: 800; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .actt-matrix td.actt-date { font-weight: 800; background: #e2e8f0; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .actt-matrix td.actt-day { font-weight: 700; background: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .actt-matrix td.actt-empty { color: #94a3b8; }
+        .actt-matrix thead th { background: #fff200; color: #111827; font-weight: 800; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .actt-matrix thead th small { display:block; font-size:7pt; font-weight:600; }
+        .actt-matrix th.actt-class { text-align:left; white-space:nowrap; background:#f1f5f9; }
+        .actt-matrix td.actt-time { white-space:normal; min-width:75px; }
         .actt-matrix tr { page-break-inside: avoid; }
 
         /* --- DASHBOARD CLASS-WISE GRAPH --- */
@@ -2299,6 +2299,20 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                             <div class="firebase-storage-progress"><div id="firebase-storage-bar-2"></div></div>
                             <div id="firebase-storage-status-2">Live Firebase Storage scan...</div>
                             <button class="btn btn-warning no-print" onclick="refreshFirebaseStorageStats()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                        </div>
+                        <div class="card" style="margin-top:16px;border:1px solid #f59e0b">
+                            <div class="card-header"><i class="fa-solid fa-shield-halved"></i> Admin Photo Base64 → Firebase Storage Migration</div>
+                            <div style="padding:12px">
+                                <div id="photo-migration-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px"></div>
+                                <div style;height:12px;background:#e5e7eb;border-radius:20px;overflow:hidden><div id="photo-migration-progressbar" style="height:100%;width:0;background:linear-gradient(90deg,#2563eb,#16a34a);transition:width .25s"></div></div>
+                                <div id="photo-migration-status" style="font-size:.9rem;margin:8px 0;color:#334155">Migration status: waiting for Firebase sync.</div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                                    <button class="btn btn-primary no-print" onclick="startPhotoMigration()"><i class="fa-solid fa-play"></i> Start / Resume Migration</button>
+                                    <button class="btn btn-warning no-print" onclick="retryPhotoMigrationFailed()"><i class="fa-solid fa-rotate"></i> Retry Failed</button>
+                                    <button class="btn btn-secondary no-print" onclick="exportPhotoMigrationReport()"><i class="fa-solid fa-file-export"></i> Report / Log</button>
+                                </div>
+                                <div id="photo-migration-log" style="max-height:220px;overflow:auto;margin-top:10px;font-size:.78rem;background:#0f172a;color:#e2e8f0;padding:9px;border-radius:8px"></div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -5793,40 +5807,26 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
 
         async function uploadMediaDataURL(dataURL, path) {
             if(!dataURL || !String(dataURL).startsWith('data:image/')) return dataURL;
-            try {
-                const ref = firebaseStorageRoot.child(path);
-                await ref.put(dataURLToBlob(dataURL), {contentType:'image/jpeg', cacheControl:'public,max-age=31536000'});
-                return await ref.getDownloadURL();
-            } catch(err) {
-                console.error('Firebase Storage upload failed', err);
-                return dataURL;
-            }
+            const ref = firebaseStorageRoot.child(path);
+            await ref.put(dataURLToBlob(dataURL), {contentType:(dataURL.split(',')[0].match(/:(.*?);/)||[])[1]||'image/jpeg', cacheControl:'public,max-age=31536000'});
+            return await ref.getDownloadURL();
         }
 
-        async function migrateAndUploadMedia() {
-            // Existing base64 images remain valid Firebase data; newly changed images are uploaded to Storage.
-            // This keeps the portal usable even if Storage rules are temporarily unavailable.
-            if(!cloudReady) return;
-            let changed = false;
-            for(let i=0;i<students.length;i++) {
-                const photo = students[i] && students[i]['PHOTO'];
-                if(photo && String(photo).startsWith('data:image/')) {
-                    const roll = cleanString(students[i]['ROLL NO.'] || ('student-'+i));
-                    const yr = cleanString(students[i]['YEAR'] || 'unknown');
-                    const url = await uploadMediaDataURL(photo, `students/${yr}/${roll}.jpg`);
-                    if(url !== photo) { students[i]['PHOTO'] = url; changed = true; }
-                }
-            }
-            if(logoDataURL && logoDataURL.startsWith('data:image/')) {
-                const url = await uploadMediaDataURL(logoDataURL, 'school/logo.jpg');
-                if(url !== logoDataURL) { logoDataURL = url; cloudStore.setItem('NPHS_SCHOOL_LOGO', url); changed = true; }
-            }
-            if(watermarkDataURL && watermarkDataURL.startsWith('data:image/')) {
-                const url = await uploadMediaDataURL(watermarkDataURL, 'school/watermark.jpg');
-                if(url !== watermarkDataURL) { watermarkDataURL = url; cloudStore.setItem('NPHS_SCHOOL_WATERMARK', url); changed = true; }
-            }
-            if(changed) persistStudents();
-        }
+        // Resumable photo migration: old image is backed up in RTDB before URL replacement.
+        const PHOTO_MIGRATION_STATE_KEY = 'NPHS_PHOTO_MIGRATION_STATE_V1';
+        let photoMigrationRunning = false;
+        function photoMigrationState(){ try{return JSON.parse(cloudStore.getItem(PHOTO_MIGRATION_STATE_KEY)||'{}')}catch(e){return {}} }
+        function savePhotoMigrationState(st){ cloudStore.setItem(PHOTO_MIGRATION_STATE_KEY, JSON.stringify(st)); flushCloudStore(); }
+        function migrationPhotoPath(st,i){ const roll=cleanString(st['ROLL NO.']||('student-'+i)).replace(/[^a-zA-Z0-9_-]/g,'_'); const yr=cleanString(st['YEAR']||'unknown').replace(/[^a-zA-Z0-9_-]/g,'_'); return `students/${yr}/${roll}.jpg`; }
+        function migrationLog(message){ const state=photoMigrationState(); state.log=Array.isArray(state.log)?state.log:[]; state.log.unshift(new Date().toLocaleString()+' — '+message); state.log=state.log.slice(0,500); savePhotoMigrationState(state); renderPhotoMigrationPanel(); }
+        function renderPhotoMigrationPanel(){ const box=document.getElementById('photo-migration-stats'); if(!box)return; const state=photoMigrationState(); const total=students.filter(s=>s&&s.PHOTO&&String(s.PHOTO).startsWith('data:image/')).length; const successful=Number(state.success||0), failed=Number(state.failed||0), remaining=Math.max(0,total-successful-failed); const percent=total?Math.round(successful/total*100):100; box.innerHTML=`<div style="padding:8px;background:#e0f2fe;border-radius:8px"><b>${total}</b><br>Base64 photos</div><div style="padding:8px;background:#dcfce7;border-radius:8px"><b>${successful}</b><br>Successful</div><div style="padding:8px;background:#fef3c7;border-radius:8px"><b>${remaining}</b><br>Pending</div><div style="padding:8px;background:#fee2e2;border-radius:8px"><b>${failed}</b><br>Failed</div>`; const bar=document.getElementById('photo-migration-progressbar'); if(bar)bar.style.width=percent+'%'; const status=document.getElementById('photo-migration-status'); if(status)status.textContent=`Progress ${percent}% · ${successful} migrated · ${remaining} pending · ${failed} failed. ${state.running?'Migration running/resumable.':'Ready / paused.'}`; const log=document.getElementById('photo-migration-log'); if(log)log.innerHTML=(state.log||[]).slice(0,40).map(x=>`<div>${escapeHtml(String(x))}</div>`).join(''); }
+        async function migrateOneStudentPhoto(st,index,state){ const photo=st&&st.PHOTO; if(!photo||!String(photo).startsWith('data:image/'))return 'skip'; const identity=`${cleanString(st['YEAR'])}|${cleanString(st['ROLL NO.'])}|${cleanString(st['CLASS'])}`; const entry=state.items&&state.items[identity]; if(entry&&entry.status==='success'&&st.PHOTO===entry.url)return 'skip'; const path=migrationPhotoPath(st,index); const backupRef=db.ref('photoMigrationBackup/'+encodeURIComponent(identity).replace(/%/g,'_')); await backupRef.transaction(old=>old||({photo:photo,roll:st['ROLL NO.']||'',class:st['CLASS']||'',year:st['YEAR']||'',savedAt:Date.now()})); const url=await uploadMediaDataURL(photo,path); if(!url||url===photo)throw new Error('Storage upload did not return URL'); // Verify URL resolves to Storage object before DB replacement
+            await firebaseStorageRoot.child(path).getMetadata(); const oldPhoto=st.PHOTO; st.PHOTO=url; persistStudents(); await flushCloudStore(); if(cloudStore._dirty.has('NPHS_EXCEL_STUDENTS_V2')){st.PHOTO=oldPhoto;persistStudents();throw new Error('Database save confirmation failed; Base64 restored in memory');} state.items=state.items||{}; state.items[identity]={status:'success',url,path,at:Date.now()}; state.success=Object.values(state.items).filter(x=>x.status==='success').length; savePhotoMigrationState(state); return 'success'; }
+        async function startPhotoMigration(){ if(photoMigrationRunning)return; if(!cloudReady){alert('Firebase sync तैयार नहीं है। कनेक्शन ठीक होने पर फिर कोशिश करें।');return;} if(typeof activeUserRole!=='undefined'&&activeUserRole!=='ADMIN'){alert('यह migration केवल Admin चला सकता है।');return;} photoMigrationRunning=true; let state=photoMigrationState(); state.items=state.items||{}; state.failedItems=state.failedItems||{}; state.running=true; savePhotoMigrationState(state); renderPhotoMigrationPanel(); try{ for(let i=0;i<students.length;i++){const st=students[i]; if(!st||!st.PHOTO||!String(st.PHOTO).startsWith('data:image/'))continue; const id=`${cleanString(st['YEAR'])}|${cleanString(st['ROLL NO.'])}|${cleanString(st['CLASS'])}`; if(state.items[id]&&state.items[id].status==='success'&&st.PHOTO===state.items[id].url)continue; try{await migrateOneStudentPhoto(st,i,state); delete state.failedItems[id]; migrationLog('Migrated '+id);}catch(err){state.failedItems[id]={error:String(err&&err.message||err),at:Date.now()};state.failed=Object.keys(state.failedItems).length;savePhotoMigrationState(state);migrationLog('FAILED '+id+' : '+String(err&&err.message||err));} renderPhotoMigrationPanel(); } state.running=false; savePhotoMigrationState(state); migrationLog('Migration scan completed.'); }catch(e){state.running=false;savePhotoMigrationState(state);migrationLog('Migration paused/error: '+String(e&&e.message||e));}finally{photoMigrationRunning=false;renderPhotoMigrationPanel();} }
+        async function retryPhotoMigrationFailed(){const state=photoMigrationState(); const ids=Object.keys(state.failedItems||{}); if(!ids.length){alert('Retry सूची में कोई failed फोटो नहीं है।');return;} await startPhotoMigration();}
+        function exportPhotoMigrationReport(){const state=photoMigrationState(); const report={createdAt:new Date().toISOString(),totalBase64:students.filter(s=>s&&s.PHOTO&&String(s.PHOTO).startsWith('data:image/')).length,success:state.success||0,failed:Object.keys(state.failedItems||{}).length,failedItems:state.failedItems||{},log:state.log||[]}; const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}); const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='photo-migration-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+        async function migrateAndUploadMedia(){ if(!cloudReady)return; renderPhotoMigrationPanel(); }
+        document.addEventListener('DOMContentLoaded',renderPhotoMigrationPanel);
 
         async function refreshFirebaseStorageStats() {
             const usedEl = document.getElementById('firebase-storage-used');
@@ -7519,37 +7519,12 @@ function initPortalYear(){
             document.getElementById('photo-view-modal').style.display = 'none';
         }
 
-        function handleStudentPhotoUpload(inputEl, roll, yr) {
-            const file = inputEl && inputEl.files ? inputEl.files[0] : null;
-            if(!file) return;
+        async function handleStudentPhotoUpload(inputEl, roll, yr) {
+            const file=inputEl&&inputEl.files?inputEl.files[0]:null; if(!file)return;
+            try{ const dataURL=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('फोटो फाइल पढ़ी नहीं जा सकी'));reader.onload=e=>resolve(e.target.result);reader.readAsDataURL(file);}); const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Image format पढ़ा नहीं जा सका'));im.src=dataURL;}); const compressed=compressImageToDataURL(img,img.naturalWidth||img.width,img.naturalHeight||img.height); const idx=students.findIndex(s=>cleanString(s['ROLL NO.'])===cleanString(roll)&&s['YEAR']===yr); if(idx===-1)throw new Error('छात्र रिकॉर्ड नहीं मिला!'); if(!cloudReady)throw new Error('Firebase sync तैयार नहीं है।'); const st=students[idx], path=migrationPhotoPath(st,idx); const url=await uploadMediaDataURL(compressed,path); if(!url||url===compressed)throw new Error('Storage URL प्राप्त नहीं हुआ'); await firebaseStorageRoot.child(path).getMetadata(); const previous=st.PHOTO; st.PHOTO=url; st._PHOTO_EVER_UPLOADED=true; delete st._PHOTO_REJECTED; persistStudents(); await flushCloudStore(); if(cloudStore._dirty.has('NPHS_EXCEL_STUDENTS_V2')){st.PHOTO=previous;persistStudents();throw new Error('Firebase Database में सेव की पुष्टि नहीं हुई');} try{logActivity('छात्र फोटो अपलोड की',`Roll ${roll} - ${st['NAME OF STUDENT']||''} (कक्षा ${st['CLASS']||''} | सत्र ${yr})`);}catch(e){} const holder=document.getElementById(`photo-thumb-${roll}`);if(holder)holder.outerHTML=`<img src="${url}" class="photo-thumb" id="photo-thumb-${roll}">`; alert(`फोटो Storage में सेव हुई और Database URL अपडेट हुआ।
 
-            const reader = new FileReader();
-            reader.onerror = () => alert('❌ फोटो फाइल पढ़ी नहीं जा सकी।');
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = async function() {
-                    try {
-                        const dataURL = compressImageToDataURL(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
-                        const idx = students.findIndex(s => cleanString(s['ROLL NO.']) === cleanString(roll) && s['YEAR'] === yr);
-                        if(idx === -1) { alert('❌ छात्र रिकॉर्ड नहीं मिला!'); return; }
-
-                        students[idx]['PHOTO'] = dataURL; students[idx]['_PHOTO_EVER_UPLOADED'] = true; delete students[idx]['_PHOTO_REJECTED'];
-                        try { logActivity('छात्र फोटो अपलोड की', `Roll ${roll} - ${students[idx]['NAME OF STUDENT'] || ''} (कक्षा ${students[idx]['CLASS'] || ''} | सत्र ${yr})`); } catch(_e) {}
-                        const thumbHolder = document.getElementById(`photo-thumb-${roll}`);
-                        if(thumbHolder) thumbHolder.outerHTML = `<img src="${dataURL}" class="photo-thumb" id="photo-thumb-${roll}">`;
-
-                        await saveStudentsAndSync(`✅ फोटो सफलतापूर्वक सेव हो गई!\\n\\nफॉर्मेट: JPEG/JPG\\nसाइज़: ${Math.max(1, Math.round(dataURL.length*0.75/1024))} KB\\nपासपोर्ट साइज़: ${PHOTO_TARGET_W}×${PHOTO_TARGET_H}`);
-                    } catch(err) {
-                        console.error('Photo compression error:', err);
-                        alert('❌ फोटो प्रोसेस नहीं हो पाई। कृपया दूसरी फोटो चुनें।');
-                    } finally {
-                        inputEl.value = '';
-                    }
-                };
-                img.onerror = () => { inputEl.value=''; alert('❌ यह image format ब्राउज़र में पढ़ा नहीं जा सका।'); };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
+फॉर्मेट: JPEG/JPG
+पासपोर्ट साइज़: ${PHOTO_TARGET_W}×${PHOTO_TARGET_H}`); }catch(err){console.error('Photo upload error',err);alert('❌ फोटो सेव नहीं हुई। पुरानी फोटो सुरक्षित है।\n\n'+(err.message||err));}finally{if(inputEl)inputEl.value='';}
         }
 
         /* --- PHOTO REJECT (फोटो रिजेक्ट करें, नई फोटो लेने के लिए) --- */
@@ -11799,64 +11774,50 @@ function initPortalYear(){
             html2pdf().set(opt).from(area).save();
         }
 
-        // सभी कक्षाओं की परीक्षा समय सारणी एक साथ, एक ही A4 लैंडस्केप पेज पर प्रिंट करना
+        // सभी कक्षाओं की परीक्षा समय सारणी: तारीखें कॉलम, कक्षाएं पंक्तियों में (A4 Landscape)
         function printAllClassTimeTables() {
             const yr = document.getElementById('tt-year').value;
             const ex = document.getElementById('tt-exam').value;
             const ALL_CLASSES_TT = ["LKG","UKG","1ST","2ND","3RD","4TH","5TH","6TH","7TH","8TH","9TH","10TH"];
-
-            // date -> { day, classes: { cls: [subjects] } }
             const byDate = {};
+            const byClass = {};
             let foundCount = 0;
-
             ALL_CLASSES_TT.forEach(cls => {
                 const ttKey = `${cls}_${yr}_${ex}`;
                 const list = timeTableDB[ttKey] || [];
-                if(list.length === 0) return;
+                if(!list.length) return;
                 foundCount++;
+                byClass[cls] = { times: [] };
                 list.forEach(r => {
                     const d = r.date || '';
-                    if(!byDate[d]) byDate[d] = { day: r.day || '', classes: {} };
+                    if(!byDate[d]) byDate[d] = { day: r.day || '', subjects: {} };
                     if(!byDate[d].day && r.day) byDate[d].day = r.day;
-                    if(!byDate[d].classes[cls]) byDate[d].classes[cls] = [];
-                    byDate[d].classes[cls].push(r.subject || '-');
+                    if(!byDate[d].subjects[cls]) byDate[d].subjects[cls] = [];
+                    byDate[d].subjects[cls].push(r.subject || '-');
+                    const time = r.time || '';
+                    if(time && !byClass[cls].times.includes(time)) byClass[cls].times.push(time);
                 });
             });
-
-            if(foundCount === 0) {
+            if(!foundCount) {
                 alert("चयनित सत्र एवं परीक्षा के लिए किसी भी कक्षा की समय सारणी सेव नहीं मिली। कृपया पहले कम से कम एक कक्षा की समय सारणी सेव करें, फिर इसे प्रिंट करें।");
                 return;
             }
-
-            const fmtDate = (d) => {
-                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
-                return m ? `${m[3]}.${m[2]}.${m[1]}` : (d || '-');
-            };
-
-            const sortedDates = Object.keys(byDate).sort();
-
-            const headCols = ALL_CLASSES_TT.map(c => `<th>${c}</th>`).join('');
-            const bodyRows = sortedDates.map(d => {
-                const info = byDate[d];
-                const cells = ALL_CLASSES_TT.map(c => {
-                    const subs = info.classes[c];
-                    return subs && subs.length ? `<td>${subs.join(' / ')}</td>` : `<td class="actt-empty">-</td>`;
+            const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+            const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? `${m[3]}.${m[2]}.${m[1]}` : (d || '-'); };
+            const sortedDates = Object.keys(byDate).sort((a,b) => a.localeCompare(b));
+            const dateHeads = sortedDates.map(d => `<th>${esc(fmtDate(d))}<small>${esc(byDate[d].day || '')}</small></th>`).join('');
+            const classRows = ALL_CLASSES_TT.filter(cls => byClass[cls]).map(cls => {
+                const cells = sortedDates.map(d => {
+                    const subjects = byDate[d].subjects[cls] || [];
+                    return `<td>${subjects.length ? subjects.map(esc).join(' / ') : ''}</td>`;
                 }).join('');
-                return `<tr><td class="actt-date">${fmtDate(d)}</td><td class="actt-day">${info.day || '-'}</td>${cells}</tr>`;
+                const times = byClass[cls].times.map(esc).join('<br>');
+                return `<tr><th class="actt-class">${esc(cls)}</th>${cells}<td class="actt-time">${times}</td></tr>`;
             }).join('');
-
             document.getElementById('all-class-tt-print-area').innerHTML = `
-                <div class="actt-header">
-                    <h2>${marksheetConfigDB.schoolName}</h2>
-                    <h4>समस्त कक्षाओं की परीक्षा समय सारणी (ALL CLASS TIME TABLE) - ${ex} (${yr})</h4>
-                </div>
-                <table class="actt-matrix">
-                    <colgroup><col style="width:8%"><col style="width:8%">${ALL_CLASSES_TT.map(() => '<col>').join('')}</colgroup>
-                    <thead><tr><th>दिनांक</th><th>दिन</th>${headCols}</tr></thead>
-                    <tbody>${bodyRows}</tbody>
-                </table>
-            `;
-
+                <div class="actt-header"><h2>${esc(marksheetConfigDB.schoolName)}</h2>
+                <h4>समस्त कक्षाओं की परीक्षा समय सारणी (ALL CLASS TIME TABLE) - ${esc(ex)} (${esc(yr)})</h4></div>
+                <table class="actt-matrix"><thead><tr><th>Class</th>${dateHeads}<th>Time</th></tr></thead><tbody>${classRows}</tbody></table>`;
             window.print();
         }
 
