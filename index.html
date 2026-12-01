@@ -823,7 +823,7 @@
         .tc-topnums { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 9px; }
         .tc-topnums b { color: #1e3a8a; }
 
-        .tc-fields-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 16px; font-size: 0.9rem; }
+        .tc-fields-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 10px; font-size: 0.9rem; }
         .tc-fields-grid .tc-full-row { grid-column: 1 / -1; }
         .tc-field-item { display: flex; align-items: baseline; }
         .tc-field-item .lbl { font-weight: 900; color: #1e3a8a; white-space: nowrap; }
@@ -1758,6 +1758,50 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
 .sigx-act{display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:900px){.sigx-grid,.sigx-ctl{grid-template-columns:1fr}.sigx-hero{flex-wrap:wrap}}
 </style>
+<style id="photo-ever-available-style">
+        .photo-ever-available {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-width: 150px;
+            padding: 10px 13px;
+            overflow: hidden;
+            border: 1px solid rgba(245, 158, 11, .75);
+            border-radius: 12px;
+            color: #fff7d6;
+            background: linear-gradient(135deg, #07152f 0%, #173b70 55%, #7c4308 100%);
+            box-shadow: 0 5px 18px rgba(15, 23, 42, .28), inset 0 0 14px rgba(251, 191, 36, .12);
+            font-size: .78rem;
+            font-weight: 900;
+            letter-spacing: .35px;
+            white-space: nowrap;
+            animation: photoAvailableGlow 2.8s ease-in-out infinite;
+        }
+        .photo-ever-available::after {
+            content: '';
+            position: absolute;
+            top: -30%;
+            bottom: -30%;
+            left: -45%;
+            width: 35%;
+            transform: skewX(-22deg);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent);
+            animation: photoAvailableShine 3.8s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .photo-ever-available i { color: #fbbf24; font-size: .95rem; }
+        @keyframes photoAvailableGlow {
+            0%, 100% { box-shadow: 0 5px 18px rgba(15,23,42,.28), 0 0 0 rgba(245,158,11,0); }
+            50% { box-shadow: 0 5px 20px rgba(15,23,42,.32), 0 0 15px rgba(245,158,11,.32); }
+        }
+        @keyframes photoAvailableShine {
+            0%, 18% { left: -45%; }
+            65%, 100% { left: 125%; }
+        }
+
+</style>
 </head>
 <body>
 
@@ -1954,6 +1998,11 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                     <span>छात्र फोटो अपलोड (Student Photo)</span>
                 </div>
 
+                <div class="menu-item" data-perm="photo-delete" onclick="switchTab('photo-delete')">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>फोटो डिलीट (Delete Photo)</span>
+                </div>
+
                 <div class="menu-item" data-perm="photo-download" onclick="switchTab('photo-download')">
                     <i class="fa-solid fa-cloud-arrow-down"></i>
                     <span>फोटो डाउनलोड (Photo Download)</span>
@@ -2122,6 +2171,12 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                 <div class="menu-item" data-perm="custom-student-print" onclick="switchTab('custom-student-print')">
                     <i class="fa-solid fa-print"></i>
                     <span>प्रिंट (Print)</span>
+                </div>
+
+                <!-- NEW MAIN MENU OPTION: स्कूल डेटा (School Data) -->
+                <div class="menu-item" data-perm="school-data" onclick="switchTab('school-data')">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>स्कूल डेटा (School Data)</span>
                 </div>
 
                 <!-- परीक्षा प्रचालन कक्ष -->
@@ -2361,6 +2416,43 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                             <span id="photo-lock-status" style="font-weight:800;"></span>
                         </div>
                         <div id="photo-list-area" class="table-responsive" style="margin-top:15px;"></div>
+                    </div>
+                </section>
+
+                <!-- TAB: DELETE PHOTO (NEW) -->
+                <section id="tab-photo-delete" class="tab-content hidden">
+                    <div class="card">
+                        <div class="card-header"><i class="fa-solid fa-trash-can"></i> फोटो डिलीट (Delete Photo)</div>
+                        <div class="filter-container">
+                            <div class="filter-row">
+                                <div class="filter-item">
+                                    <label>सत्र (Academic Year)</label>
+                                    <select id="pxd-year">
+                                        <option value="2026-27">2026-27</option><option value="2027-28">2027-28</option>
+                                        <option value="2028-29">2028-29</option><option value="2029-30">2029-30</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item">
+                                    <label>कक्षा (Class)</label>
+                                    <select id="pxd-class"></select>
+                                </div>
+                                <div class="filter-item">
+                                    <label>दिखाएं (Show)</label>
+                                    <select id="pxd-limit">
+                                        <option value="50" selected>Show 50</option>
+                                        <option value="100">Show 100</option>
+                                        <option value="200">Show 200</option>
+                                        <option value="ALL">Show All</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-warning" onclick="pxdShow()"><i class="fa-solid fa-eye"></i> Show</button>
+                            </div>
+                        </div>
+                        <div id="pxd-bar" style="margin-top:14px; display:none; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 14px; border-radius:10px; background:#fef2f2; border:1px dashed #f87171;">
+                            <span id="pxd-summary" style="font-weight:800; color:#991b1b;"></span>
+                            <button class="btn btn-danger" onclick="pxdDeleteAll()"><i class="fa-solid fa-trash"></i> All Photo Delete</button>
+                        </div>
+                        <div id="pxd-list-area" class="table-responsive" style="margin-top:15px;"></div>
                     </div>
                 </section>
 
@@ -3790,6 +3882,37 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                     </div>
                 </section>
 
+                <!-- TAB: SCHOOL DATA (स्कूल डेटा) -->
+                <section id="tab-school-data" class="tab-content hidden">
+                    <div class="card sd-card">
+                        <div class="card-header"><i class="fa-solid fa-folder-open"></i> स्कूल डेटा (School Data)</div>
+                        <div class="sd-add">
+                            <div class="sd-add-title"><i class="fa-solid fa-circle-plus"></i> नया डेटा जोड़ें</div>
+                            <div class="sd-add-row">
+                                <input type="text" id="sd-name" placeholder="डेटा का नाम लिखें (जैसे: Staff List 2026-27)" onkeydown="if(event.key==='Enter')document.getElementById('sd-file').click()">
+                                <label class="sd-pick sd-pick-file"><i class="fa-solid fa-file-arrow-up"></i> फाइल चुनें (PDF / Word / Excel)
+                                    <input type="file" id="sd-file" multiple onchange="sdPickNew(this,'file')">
+                                </label>
+                                <label class="sd-pick sd-pick-folder"><i class="fa-solid fa-folder-plus"></i> फोल्डर चुनें
+                                    <input type="file" id="sd-folder" webkitdirectory directory multiple onchange="sdPickNew(this,'folder')">
+                                </label>
+                            </div>
+                            <div class="sd-hint">पहले नाम लिखें, फिर फाइल/फोल्डर चुनें — चुनते ही अपने-आप Firebase में Upload और Save हो जाएगा।</div>
+                            <div class="sd-add-row" style="margin-top:12px">
+                                <input type="text" id="sd-link" placeholder="या Google Drive का File / Folder Link यहाँ पेस्ट करें" onkeydown="if(event.key==='Enter')sdSaveLink()">
+                                <button class="sd-pick sd-pick-link" type="button" onclick="sdSaveLink()" style="border:0"><i class="fa-solid fa-floppy-disk"></i> Link Save करें</button>
+                            </div>
+                            <div id="sd-progress" class="sd-progress" style="display:none"></div>
+                        </div>
+
+                        <div class="sd-list-head">
+                            <b><i class="fa-solid fa-list"></i> सेव्ड डेटा सूची <span id="sd-count" class="sd-count">0</span></b>
+                            <button class="btn btn-primary" onclick="sdReloadList()"><i class="fa-solid fa-rotate"></i> Reload</button>
+                        </div>
+                        <div id="sd-list" class="table-responsive"></div>
+                    </div>
+                </section>
+
                 <!-- 1. CREATE SUBJECT LIST & MAX MARKS SETTING -->
                 <section id="tab-create-subject" class="tab-content hidden">
                     <div class="card">
@@ -4645,6 +4768,9 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                     <div id="control-panel-secure-content" style="display:none;">
                     <div class="card">
                         <div class="card-header">कंट्रोल पैनल (Control Panel & Teacher Access Management)</div>
+                        <div id="cp-working-key-note" style="margin-bottom:18px; padding:12px 16px; border-radius:10px; background:#eff6ff; border:1px dashed #60a5fa; color:#1e3a8a; font-weight:700;">
+                            <i class="fa-solid fa-key"></i> नोट: Working Key = <b>Ctrl + Alt</b>
+                        </div>
                         
                         <div style="margin-bottom: 25px; border-bottom: 2px dashed #cbd5e1; padding-bottom: 20px;">
                             <h3 style="color:var(--primary); margin-bottom:10px;"><i class="fa-solid fa-user-gear"></i> टीचर आईडी एवं पासवर्ड बनाएं (Teacher Credentials)</h3>
@@ -4656,6 +4782,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                                 <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:10px; background:#f8fafc; padding:15px; border-radius:6px; border:1px solid #cbd5e1;">
                                     <label><input type="checkbox" class="tch-perm-chk" value="student-db" checked> छात्र डेटाबेस (Student DB)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="student-photo" checked> छात्र फोटो अपलोड (Student Photo Upload)</label>
+                                    <label><input type="checkbox" class="tch-perm-chk" value="photo-delete"> फोटो डिलीट (Delete Photo)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="photo-download"> फोटो डाउनलोड (Photo Download)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="teacher-posts"> शिक्षक पद स्थापना</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="sitting-sub"> परीक्षा बैठक व्यवस्था</label>
@@ -4675,6 +4802,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                                     <label><input type="checkbox" class="tch-perm-chk" value="teacher-id"> टीचर आईडी (Teacher ID)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="fees-structure"> फीस स्ट्रक्चर (Fees Structure)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="custom-student-print"> प्रिंट (Print)</label>
+                                    <label><input type="checkbox" class="tch-perm-chk" value="school-data"> स्कूल डेटा (School Data)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="create-roll"> रोल नंबर बनाएं (Create Roll No)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="promote-student" checked> Pramot student</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="gen-link" checked> Generate Result Link</label>
@@ -6281,6 +6409,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
             if(tabId === 'firebase-storage') refreshFirebaseStorageStats();
             if(tabId === 'student-photo') loadStudentPhotoTable();
             if(tabId === 'photo-download') pdInit();
+            if(tabId === 'photo-delete' && typeof pxdInit === 'function') pxdInit();
             if(tabId === 'school-logo') setTimeout(slgInit, 0);
             if(tabId === 'teacher-posts' && typeof tpInit === 'function') tpInit();
             if(tabId.indexOf('sitting-') === 0 && typeof saOnTab === 'function') saOnTab(tabId);
@@ -6294,6 +6423,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
             if(tabId.indexOf('fees-') === 0 && typeof feesOnTab === 'function') feesOnTab(tabId);
             if(tabId.indexOf('paper-') === 0 && typeof paperOnTab === 'function') paperOnTab(tabId);
             if(tabId === 'custom-student-print') cspInit();
+            if(tabId === 'school-data' && typeof window.sdOnTab === 'function') window.sdOnTab();
             applyHideDataForTab(tabId);
             if(tabId === 'attendance-holiday') renderHolidayList();
             if(tabId === 'tc-panel-new') { document.getElementById('tcn-fields-section').classList.add('hidden'); document.getElementById('tcn-preview-area').innerHTML = ''; }
@@ -7334,11 +7464,15 @@ function initPortalYear(){
             let rows = displayList.map((st) => {
                 let roll = st['ROLL NO.'];
                 let safeName = (st['NAME OF STUDENT'] || 'Student').replace(/'/g, "\\'");
+                // पहले से मौजूद फोटो वाले पुराने रिकॉर्ड को भी फोटो-अपलोड इतिहास में शामिल करें।
+                if(st['PHOTO']) st['_PHOTO_EVER_UPLOADED'] = true;
                 let photoCell = st['_PHOTO_REJECTED']
                     ? photoRejectedCardHTML(roll)
                     : (st['PHOTO']
                     ? `<img src="${st['PHOTO']}" class="photo-thumb" id="photo-thumb-${roll}" onclick="openPhotoViewModal('${roll}', '${yr}', '${safeName}')" title="बड़ा देखने के लिए क्लिक करें">`
-                    : `<div class="photo-placeholder" id="photo-thumb-${roll}">No Photo</div>`);
+                    : (st['_PHOTO_EVER_UPLOADED']
+                        ? `<div class="photo-ever-available" id="photo-thumb-${roll}"><i class="fa-solid fa-circle-check"></i><span>PHOTO AVAILABLE</span></div>`
+                        : `<div class="photo-placeholder" id="photo-thumb-${roll}">No Photo</div>`));
 
                 return `
                     <tr>
@@ -7399,7 +7533,7 @@ function initPortalYear(){
                         const idx = students.findIndex(s => cleanString(s['ROLL NO.']) === cleanString(roll) && s['YEAR'] === yr);
                         if(idx === -1) { alert('❌ छात्र रिकॉर्ड नहीं मिला!'); return; }
 
-                        students[idx]['PHOTO'] = dataURL; delete students[idx]['_PHOTO_REJECTED'];
+                        students[idx]['PHOTO'] = dataURL; students[idx]['_PHOTO_EVER_UPLOADED'] = true; delete students[idx]['_PHOTO_REJECTED'];
                         try { logActivity('छात्र फोटो अपलोड की', `Roll ${roll} - ${students[idx]['NAME OF STUDENT'] || ''} (कक्षा ${students[idx]['CLASS'] || ''} | सत्र ${yr})`); } catch(_e) {}
                         const thumbHolder = document.getElementById(`photo-thumb-${roll}`);
                         if(thumbHolder) thumbHolder.outerHTML = `<img src="${dataURL}" class="photo-thumb" id="photo-thumb-${roll}">`;
@@ -7631,7 +7765,7 @@ function initPortalYear(){
                     img.onerror = () => reject(new Error('कैमरा फोटो decode नहीं हुई।'));
                     img.src = dataURL;
                 });
-                students[idx]['PHOTO'] = normalized; delete students[idx]['_PHOTO_REJECTED'];
+                students[idx]['PHOTO'] = normalized; students[idx]['_PHOTO_EVER_UPLOADED'] = true; delete students[idx]['_PHOTO_REJECTED'];
                 try { logActivity('छात्र फोटो कैमरे से ली', `Roll ${roll} - ${students[idx]['NAME OF STUDENT'] || ''} (कक्षा ${students[idx]['CLASS'] || ''} | सत्र ${yr})`); } catch(_e) {}
                 const thumbHolder = document.getElementById(`photo-thumb-${roll}`);
                 if(thumbHolder) thumbHolder.outerHTML = `<img src="${normalized}" class="photo-thumb" id="photo-thumb-${roll}">`;
@@ -8804,6 +8938,45 @@ function initPortalYear(){
             currentTCPhoto = tcData.photo || '';
         }
 
+        /* --- TC: "This is to certify..." paragraph (data अपने-आप भरता है) --- */
+        function tcTitleCase(s) {
+            return String(s || '').trim().toLowerCase().replace(/(^|[\s.\-'])([a-z\u0900-\u097F])/g, (m, a, b) => a + b.toUpperCase());
+        }
+        function tcClassNumber(c) {
+            c = String(c || '').trim();
+            let m = c.match(/^(\d+)/);
+            if (m) return m[1];
+            return c ? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase() : '';
+        }
+        function tcStudentSection(d) {
+            let ad = cleanString(d.admissionNumber);
+            let st = ad ? students.find(s => cleanString(s['AD NO.'] || s['ENROLLMENT NO']) === ad) : null;
+            let sec = st ? (st['SECTION'] || st['SEC'] || st['Section'] || '') : '';
+            return String(sec || 'A').trim().toUpperCase();
+        }
+        function tcCertifyHTML(d, mode) {
+            let g = String(d.gender || '').trim().toUpperCase();
+            let female = /^(F|FEMALE|GIRL|MISS|लड़की|महिला|बालिका)/.test(g);
+            let title = female ? 'Miss' : 'Master';
+            let rel = female ? 'daughter' : 'son';
+            let pro = female ? 'She' : 'He';
+            let pos = female ? 'Her' : 'His';
+            let name = tcTitleCase(d.sName) || '__________';
+            let father = tcTitleCase(d.fName);
+            let mother = tcTitleCase(d.mName);
+            let parents = '';
+            if (father && mother) parents = `${rel} of Shri ${father} and Smt. ${mother}, `;
+            else if (father) parents = `${rel} of Shri ${father}, `;
+            else if (mother) parents = `${rel} of Smt. ${mother}, `;
+            let doadm = d.doadm || '__________';
+            let doiss = d.doissued || '__________';
+            let cls = tcClassNumber(d.lastClass) || '____';
+            let sec = tcStudentSection(d);
+            let fs = (mode === 'land') ? '.8rem' : '.86rem';
+            let mg = (mode === 'land') ? '2px 0 8px' : '0 0 14px';
+            return `<div class="tc-certify-text" style="font-size:${fs};line-height:1.55;text-align:justify;margin:${mg};color:#1a1a2e;font-weight:600;font-family:Georgia,'Times New Roman',serif;">This is to certify that <b>${title} ${name}</b>, ${parents}was a student of Nahush Public High School Mohla. ${pro} was admitted to this school on <b>${doadm}</b> and is leaving the school on <b>${doiss}</b>.<br>${pro} was studying in Class <b>${cls}</b> (Section <b>${sec}</b>). ${pos} academic status is as recorded in the school records.</div>`;
+        }
+
         function renderTCCertificate() {
             let tcData = collectTCFormData();
             let logoImgSrc = logoDataURL || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='70' height='70'><circle cx='35' cy='35' r='32' fill='%23cbd5e1'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='10' fill='%23475569'>LOGO</text></svg>";
@@ -8847,6 +9020,7 @@ function initPortalYear(){
                             <div><b>TC NUMBER :-</b> ${tcData.tcNumber}</div>
                             <div><b>ADMISSION NUMBER :-</b> ${tcData.admissionNumber}</div>
                         </div>
+                        ${tcCertifyHTML(tcData, 'land')}
 
                         <div class="tc-fields-grid">
                             <div class="tc-field-item tc-full-row">
@@ -8924,7 +9098,7 @@ function initPortalYear(){
                 .tc-reg-row{display:flex;justify-content:space-between;font-size:.76rem;color:#b91c1c;font-weight:bold;font-style:italic;border-bottom:2px double #1e3a8a;padding:5px 4px 6px;margin:6px 0 9px}
                 .tc-title-badge{text-align:center;margin:0 0 9px}.tc-title-badge span{background:linear-gradient(135deg,#1e3a8a,#0f172a);color:#fbbf24;padding:5px 28px;font-size:1.02rem;font-weight:bold;border-radius:3px;text-transform:uppercase;letter-spacing:2px;border:2px solid #1e3a8a;display:inline-block}
                 .tc-topnums{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:9px}.tc-topnums b{color:#1e3a8a}
-                .tc-fields-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;row-gap:16px;font-size:.9rem}.tc-full-row{grid-column:1/-1}.tc-field-item{display:flex;align-items:baseline}.tc-field-item .lbl{font-weight:900;color:#1e3a8a;white-space:nowrap}.tc-field-item .sep{margin:0 6px;color:#1e3a8a;font-weight:900}.tc-field-item .val{font-weight:900;color:#000;border-bottom:1px dotted #94a3b8;flex:1;min-height:1.1em}
+                .tc-fields-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;row-gap:10px;font-size:.9rem}.tc-full-row{grid-column:1/-1}.tc-field-item{display:flex;align-items:baseline}.tc-field-item .lbl{font-weight:900;color:#1e3a8a;white-space:nowrap}.tc-field-item .sep{margin:0 6px;color:#1e3a8a;font-weight:900}.tc-field-item .val{font-weight:900;color:#000;border-bottom:1px dotted #94a3b8;flex:1;min-height:1.1em}
                 .tc-footer{margin-top:12px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px;font-weight:bold;font-size:.82rem}.tc-sign-box{text-align:center}.tc-sign-line{border-top:1px solid #000;margin-bottom:4px;width:150px}.tc-seal{font-size:.75rem;color:#94a3b8;text-align:center}
             </style></head><body>${source.outerHTML}<script>window.onload=function(){setTimeout(function(){window.print();window.onafterprint=function(){window.close();}},300)};<\/script></body></html>`);
             w.document.close();
@@ -9066,6 +9240,8 @@ function initPortalYear(){
                                 <div><b>TC NUMBER :-</b> <span class="tcn-red">${d.tcNumber}</span></div>
                                 <div><b>ADMISSION NUMBER :-</b> <span class="tcn-red">${d.admissionNumber}</span></div>
                             </div>
+
+                            ${tcCertifyHTML(d, 'port')}
 
                             <div class="tcn-name-row">
                                 <span class="tcn-lbl">NAME OF STUDENT</span><span class="tcn-arrow">▶</span><span class="tcn-val-strong">${d.sName}</span>
@@ -15025,6 +15201,169 @@ function pdPrint(){
     w.document.close();
 }
 </script>
+<!-- ============ WORKING KEY (Ctrl+Alt) GATE (NEW FEATURE) ============ -->
+<script id="working-key-gate-script">
+/* नीचे लिखे विकल्प पहले की तरह खुलते हैं, पर Ctrl+Alt दबाने के बाद ही काम करते हैं (कोई popup/संदेश नहीं)।
+   Ctrl+Alt एक बार दबाने पर चालू, दोबारा दबाने पर फिर बंद। पेज reload / logout पर बंद हो जाता है। */
+(function(){
+    var GATED = ['exam-timetable','exam-attendance','admit-card','admit-card-range',
+                 'generate-marksheet','marksheet-range','marksheet-classwise','correction-marksheet',
+                 'ms9-format','ms9-create',
+                 'create-subject','fill-marks','print-patrak','correction-marks','marks-status','lock-marks'];
+    var workingKeyOn = false;
+
+    function gatedSection(el){
+        var sec = (el && el.closest) ? el.closest('section.tab-content') : null;
+        return (sec && sec.id && GATED.indexOf(sec.id.replace(/^tab-/, '')) > -1) ? sec : null;
+    }
+    function activeGated(){
+        for(var i = 0; i < GATED.length; i++){
+            var e = document.getElementById('tab-' + GATED[i]);
+            if(e && !e.classList.contains('hidden')) return e;
+        }
+        return null;
+    }
+
+    /* गुप्त key पहचानना: Ctrl+Alt (दोनों में से कोई पहले दबे) */
+    window.addEventListener('keydown', function(e){
+        if(e.repeat) return;
+        if((e.key === 'Alt' && e.ctrlKey) || (e.key === 'Control' && e.altKey)){
+            workingKeyOn = !workingKeyOn;
+        }
+    }, true);
+
+    function block(e){
+        if(workingKeyOn) return;
+        if(!gatedSection(e.target)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+    }
+    ['click','dblclick','mousedown','mouseup','pointerdown','input','change','paste','cut','drop','submit','focusin'].forEach(function(t){
+        document.addEventListener(t, block, true);
+    });
+    document.addEventListener('keydown', function(e){
+        if(workingKeyOn) return;
+        if(e.key === 'Control' || e.key === 'Alt') return;
+        var k = String(e.key || '').toLowerCase();
+        if(gatedSection(e.target) || ((e.ctrlKey || e.metaKey) && k === 'p' && activeGated())){
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+        }
+    }, true);
+    ['keypress','keyup'].forEach(function(t){
+        document.addEventListener(t, function(e){
+            if(!workingKeyOn && gatedSection(e.target)){ e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation(); }
+        }, true);
+    });
+
+    /* logout पर फिर बंद */
+    var lo = window.logout;
+    if(typeof lo === 'function'){
+        window.logout = function(){ workingKeyOn = false; return lo.apply(this, arguments); };
+    }
+})();
+</script>
+
+<!-- ============ DELETE PHOTO (NEW FEATURE) ============ -->
+<script id="photo-delete-script">
+/* सिर्फ चुने हुए सत्र/कक्षा के छात्रों की PHOTO हटाता है; बाकी कोई डेटा नहीं बदलता। Locked कक्षा की फोटो नहीं हटती। */
+function pxdEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pxdInit(){
+    var cs = document.getElementById('pxd-class');
+    if(cs && !cs.options.length){
+        cs.innerHTML = '<option value="ALL">सभी कक्षाएं (All Classes)</option>' + CLASS_SEQUENCE.map(function(c){ return '<option value="'+pxdEsc(c)+'">'+pxdEsc(c)+'</option>'; }).join('');
+        cs.value = 'ALL';
+    }
+    var area = document.getElementById('pxd-list-area');
+    if(area) area.innerHTML = '<p style="text-align:center; padding:20px; color:#64748b;">सत्र व कक्षा चुनकर Show दबाएँ।</p>';
+    var bar = document.getElementById('pxd-bar'); if(bar) bar.style.display = 'none';
+}
+function pxdIsLocked(yr, cls){
+    try { return typeof window.plIsPhotoLocked === 'function' && !!window.plIsPhotoLocked(yr, cls); } catch(e){ return false; }
+}
+function pxdList(yr, cls){
+    var idx = function(c){ var i = CLASS_SEQUENCE.indexOf(c); return i < 0 ? 999 : i; };
+    return (students || []).filter(function(s){ return s['YEAR'] === yr && (cls === 'ALL' || s['CLASS'] === cls); })
+        .sort(function(a,b){ return idx(a['CLASS']) - idx(b['CLASS']) || (parseInt(a['ROLL NO.'])||0) - (parseInt(b['ROLL NO.'])||0); });
+}
+function pxdShow(){
+    var yr = document.getElementById('pxd-year').value;
+    var cls = document.getElementById('pxd-class').value;
+    var limit = document.getElementById('pxd-limit').value;
+    var area = document.getElementById('pxd-list-area');
+    var bar = document.getElementById('pxd-bar');
+    var all = pxdList(yr, cls);
+    if(!all.length){
+        bar.style.display = 'none';
+        area.innerHTML = '<p style="text-align:center; padding:20px; color:#dc2626;">चुने गए सत्र/कक्षा के लिए कोई छात्र उपलब्ध नहीं है।</p>';
+        return;
+    }
+    var withPhoto = all.filter(function(s){ return !!s['PHOTO']; }).length;
+    document.getElementById('pxd-summary').textContent = 'कुल छात्र: ' + all.length + ' | फोटो उपलब्ध: ' + withPhoto;
+    bar.style.display = 'flex';
+    var list = limit === 'ALL' ? all : all.slice(0, parseInt(limit));
+    var rows = list.map(function(st, i){
+        var roll = pxdEsc(st['ROLL NO.']);
+        var locked = pxdIsLocked(yr, st['CLASS']);
+        var ph = st['PHOTO']
+            ? '<img src="'+pxdEsc(st['PHOTO'])+'" class="photo-thumb" title="बड़ा देखने के लिए क्लिक करें" onclick="openPhotoViewModal(\''+roll+'\',\''+pxdEsc(yr)+'\',\''+pxdEsc(st['NAME OF STUDENT']||'Student').replace(/'/g,"\\'")+'\')">'
+            : '<div class="photo-placeholder">No Photo</div>';
+        var act = locked
+            ? '<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:#fee2e2;color:#991b1b;font-weight:800;font-size:.8rem;"><i class="fa-solid fa-lock"></i> Locked</span>'
+            : (st['PHOTO']
+                ? '<button class="btn btn-danger" style="padding:5px 10px; font-size:0.78rem;" onclick="pxdDeleteOne(\''+roll+'\',\''+pxdEsc(yr)+'\')"><i class="fa-solid fa-trash"></i> Delete Photo</button>'
+                : '<span style="color:#94a3b8; font-size:.8rem;">—</span>');
+        return '<tr><td>'+(i+1)+'</td><td>'+ph+'</td><td>'+roll+'</td><td><b>'+pxdEsc(st['NAME OF STUDENT'])+'</b></td><td>'+pxdEsc(st['NAME OF FATHER'])+'</td><td>'+pxdEsc(st['CLASS'])+'</td><td class="no-print">'+act+'</td></tr>';
+    }).join('');
+    area.innerHTML = '<div style="color:#64748b;font-size:.82rem;margin-bottom:8px;">दिखाए जा रहे: <b>'+list.length+'</b> / '+all.length+' छात्र</div>' +
+        '<table><thead><tr><th>#</th><th>Photo</th><th>Roll No</th><th>Student Name</th><th>Father Name</th><th>Class</th><th class="no-print">Delete</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+async function pxdRemoveFromStorage(yr, roll){
+    try {
+        if(typeof firebaseStorageRoot !== 'undefined' && firebaseStorageRoot){
+            await firebaseStorageRoot.child('students/' + cleanString(yr) + '/' + cleanString(roll) + '.jpg').delete();
+        }
+    } catch(_e) { /* फाइल पहले से नहीं है या delete की अनुमति नहीं */ }
+}
+async function pxdDeleteOne(roll, yr){
+    var st = students.find(function(s){ return cleanString(s['ROLL NO.']) === cleanString(roll) && s['YEAR'] === yr; });
+    if(!st){ alert('❌ छात्र रिकॉर्ड नहीं मिला!'); return; }
+    if(pxdIsLocked(yr, st['CLASS'])){ alert('🔒 इस छात्र की फोटो Locked है — हटाई नहीं जा सकती।\nपहले Unlock Photo करें।'); return; }
+    if(!st['PHOTO']){ alert('इस छात्र की फोटो पहले से उपलब्ध नहीं है।'); return; }
+    if(!confirm('क्या आप ' + (st['NAME OF STUDENT'] || '') + ' (Roll ' + roll + ', कक्षा ' + (st['CLASS'] || '') + ') की फोटो हमेशा के लिए Delete करना चाहते हैं?\n\nयह वापस नहीं आएगी।')) return;
+    st['_PHOTO_EVER_UPLOADED'] = true; st['PHOTO'] = ''; delete st['_PHOTO_REJECTED'];
+    try { logActivity('छात्र फोटो Delete की', 'Roll ' + roll + ' - ' + (st['NAME OF STUDENT'] || '') + ' (कक्षा ' + (st['CLASS'] || '') + ' | सत्र ' + yr + ')'); } catch(_e) {}
+    await pxdRemoveFromStorage(yr, roll);
+    await saveStudentsAndSync('✅ फोटो हमेशा के लिए Delete हो गई।');
+    pxdShow();
+}
+async function pxdDeleteAll(){
+    var yr = document.getElementById('pxd-year').value;
+    var cls = document.getElementById('pxd-class').value;
+    var all = pxdList(yr, cls);
+    var withPhoto = all.filter(function(s){ return !!s['PHOTO']; });
+    var targets = withPhoto.filter(function(s){ return !pxdIsLocked(yr, s['CLASS']); });
+    var lockedCount = withPhoto.length - targets.length;
+    var label = cls === 'ALL' ? 'सत्र ' + yr + ' की सभी कक्षाओं' : 'सत्र ' + yr + ' | कक्षा ' + cls;
+    if(!withPhoto.length){ alert('चुने गए सत्र/कक्षा में कोई फोटो उपलब्ध नहीं है।'); return; }
+    if(!targets.length){ alert('🔒 सभी फोटो Locked हैं — हटाई नहीं जा सकतीं।\nपहले Unlock Photo करें।'); return; }
+    if(!confirm(label + ' के ' + targets.length + ' छात्रों की फोटो हमेशा के लिए Delete करें?' + (lockedCount ? '\n\n(' + lockedCount + ' फोटो Locked हैं, वे नहीं हटेंगी।)' : '') + '\n\nयह वापस नहीं आएगी।')) return;
+    if(cls === 'ALL'){
+        var t = prompt('⚠️ आप सभी कक्षाओं की फोटो हटा रहे हैं।\nपक्का करने के लिए DELETE टाइप करें:');
+        if(t === null || t.trim().toUpperCase() !== 'DELETE'){ alert('रद्द किया गया। कोई फोटो नहीं हटी।'); return; }
+    }
+    targets.forEach(function(s){ s['_PHOTO_EVER_UPLOADED'] = true; s['PHOTO'] = ''; delete s['_PHOTO_REJECTED']; });
+    try { logActivity('सभी छात्र फोटो Delete की', label + ' (' + targets.length + ' फोटो)'); } catch(_e) {}
+    for(var i = 0; i < targets.length; i += 20){
+        await Promise.all(targets.slice(i, i + 20).map(function(s){ return pxdRemoveFromStorage(yr, s['ROLL NO.']); }));
+    }
+    await saveStudentsAndSync('✅ ' + targets.length + ' छात्रों की फोटो हमेशा के लिए Delete हो गई।' + (lockedCount ? '\n(' + lockedCount + ' Locked फोटो सुरक्षित रहीं।)' : ''));
+    pxdShow();
+}
+</script>
+
 <!-- ============================================================
      PAPER MODULE (पेपर: Upload / View / All Download / All Delete)
      - Excel / Word files (और पुराने PDF) -> Firebase Storage  : examPapers/{year}/{class}/{exam}/...  |  Google Drive Link -> सिर्फ Realtime DB (type:'link')
@@ -17723,5 +18062,375 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
 })();
 </script>
 
+
+<style id="sd-style">
+.sd-card{overflow:hidden}
+.sd-add{margin:14px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#0f172a,#1e3a8a 60%,#0f172a);color:#fff;box-shadow:0 8px 22px rgba(15,23,42,.28);position:relative;overflow:hidden}
+.sd-add:after{content:'';position:absolute;inset:-60%;background:linear-gradient(110deg,transparent 45%,rgba(255,255,255,.10),transparent 55%);animation:lightSweep 7s linear infinite;pointer-events:none}
+.sd-add-title{font-weight:900;color:#fbbf24;margin-bottom:10px;position:relative;z-index:1}
+.sd-add-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;position:relative;z-index:1}
+.sd-add-row input[type=text]{flex:1 1 260px;min-width:200px;padding:11px 13px;border-radius:9px;border:2px solid rgba(251,191,36,.7);background:#fff;color:#0f172a;font-weight:700;font-size:.92rem}
+.sd-pick{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:9px;font-weight:800;font-size:.85rem;cursor:pointer;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);transition:transform .15s}
+.sd-pick:hover{transform:translateY(-2px)}
+.sd-pick input{display:none}
+.sd-pick-file{background:linear-gradient(135deg,#16a34a,#15803d)}
+.sd-pick-folder{background:linear-gradient(135deg,#d97706,#b45309)}
+.sd-pick-link{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.sd-b-drive{background:#2563eb}
+.sd-hint{font-size:.74rem;color:#dbeafe;margin-top:9px;position:relative;z-index:1}
+.sd-progress{margin-top:12px;background:rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;position:relative;z-index:1;font-size:.8rem}
+.sd-bar{height:10px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;margin-top:7px}
+.sd-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#fbbf24);border-radius:99px;transition:width .25s}
+.sd-list-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 14px 10px}
+.sd-count{display:inline-block;background:#1e3a8a;color:#fbbf24;border-radius:99px;padding:1px 10px;font-size:.78rem;margin-left:6px}
+.sd-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.sd-table th{background:#1e3a8a;color:#fff;padding:9px 10px;text-align:left;white-space:nowrap}
+.sd-table td{padding:9px 10px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+.sd-table tr:hover td{background:#f1f5f9}
+.sd-nm{font-weight:900;color:#0f172a}
+.sd-badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.7rem;font-weight:800;color:#fff}
+.sd-b-file{background:#16a34a}.sd-b-folder{background:#d97706}
+.sd-acts{display:flex;gap:6px;flex-wrap:wrap}
+.sd-btn{border:0;border-radius:7px;padding:6px 11px;font-weight:800;font-size:.76rem;cursor:pointer;color:#fff;display:inline-flex;align-items:center;gap:5px}
+.sd-btn-open{background:#0f766e}.sd-btn-edit{background:#2563eb}.sd-btn-reload{background:#d97706}.sd-btn-del{background:#dc2626}.sd-btn-slate{background:#475569}
+.sd-empty{text-align:center;padding:30px;color:#64748b;font-weight:700}
+.sd-modal-bg{position:fixed;inset:0;background:rgba(2,6,23,.7);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px}
+.sd-modal{background:#fff;border-radius:14px;width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.sd-modal-h{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fbbf24;padding:13px 16px;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sd-modal-b{padding:14px 16px;overflow:auto}
+.sd-modal-b input[type=text]{width:100%;padding:10px 12px;border:2px solid #cbd5e1;border-radius:8px;font-weight:700;margin:4px 0 12px}
+.sd-frow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #e2e8f0;font-size:.82rem}
+.sd-frow .sd-fn{flex:1;word-break:break-all;font-weight:700;color:#0f172a}
+.sd-frow .sd-fs{color:#64748b;white-space:nowrap}
+.sd-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:99px;font-weight:800;font-size:.84rem;z-index:100001;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
+</style>
+
+<script id="sd-script">
+(function(){
+  'use strict';
+  const ROOT='NPHS_SCHOOL_DATA_V1';       /* Firebase Realtime DB path */
+  const ST_ROOT='NPHS_SCHOOL_DATA_V1';    /* Firebase Storage path */
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtSize=n=>{n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(2)+' MB';return (n/1073741824).toFixed(2)+' GB';};
+  const fmtDate=t=>{try{return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
+  const safeName=s=>String(s||'').replace(/[\\/:*?"<>|#%\[\]\s]+/g,'_').replace(/^_+|_+$/g,'')||'file';
+  let RECS=[]; let BUSY=false; let toastT=null;
+
+  function toast(m,ms){let t=$('sd-toast');if(!t){t=document.createElement('div');t.id='sd-toast';t.className='sd-toast';document.body.appendChild(t);}t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display='none';},ms||3200);}
+  function fbReady(){return typeof db!=='undefined'&&typeof firebaseStorage!=='undefined';}
+
+  async function loadList(){
+    if(!fbReady()){$('sd-list').innerHTML='<div class="sd-empty">Firebase अभी तैयार नहीं है, कुछ सेकंड बाद Reload दबाएं।</div>';return;}
+    $('sd-list').innerHTML='<div class="sd-empty"><i class="fa-solid fa-spinner fa-spin"></i> लोड हो रहा है...</div>';
+    try{
+      const snap=await db.ref(ROOT).once('value'); const v=snap.val()||{};
+      RECS=Object.keys(v).map(id=>Object.assign({id},v[id])).filter(r=>r&&r.name);
+      RECS.forEach(r=>{r.files=Array.isArray(r.files)?r.files.filter(Boolean):Object.values(r.files||{});});
+      RECS.sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+      render();
+    }catch(e){console.error(e);$('sd-list').innerHTML='<div class="sd-empty">❌ सूची लोड नहीं हुई: '+esc(e.message||e)+'</div>';}
+  }
+  function render(){
+    $('sd-count').textContent=RECS.length;
+    if(!RECS.length){$('sd-list').innerHTML='<div class="sd-empty"><i class="fa-solid fa-folder-open" style="font-size:2rem"></i><br>अभी कोई डेटा सेव नहीं है।</div>';return;}
+    const rows=RECS.map((r,i)=>{
+      const drv=isDrive(r);
+      const tot=(r.files||[]).reduce((a,f)=>a+(Number(f.size)||0),0);
+      const badge=drv?`<span class="sd-badge sd-b-drive">🔗 Drive ${r.type==='drive-folder'?'फोल्डर':'फाइल'}</span>`:`<span class="sd-badge ${r.type==='folder'?'sd-b-folder':'sd-b-file'}">${r.type==='folder'?'📁 फोल्डर':'📄 फाइल'}</span>`;
+      const dl=drv?`<button class="sd-btn sd-btn-slate" onclick="sdDriveDownload('${r.id}')"><i class="fa-solid fa-download"></i> Download${r.type==='drive-folder'?' (पूरा फोल्डर)':''}</button>`:'';
+      return `<tr><td>${i+1}</td><td class="sd-nm">${esc(r.name)}</td>
+        <td>${badge}</td>
+        <td>${drv?'—':(r.files||[]).length}</td><td>${drv?'—':fmtSize(tot)}</td><td>${fmtDate(r.updatedAt||r.createdAt)}</td>
+        <td><div class="sd-acts">
+          <button class="sd-btn sd-btn-open" onclick="sdOpen('${r.id}')"><i class="fa-solid fa-eye"></i> खोलें</button>
+          <button class="sd-btn sd-btn-edit" onclick="sdEdit('${r.id}')"><i class="fa-solid fa-pen"></i> Edit</button>
+          ${dl}
+          <button class="sd-btn sd-btn-reload" onclick="sdReplace('${r.id}')"><i class="fa-solid fa-rotate"></i> Reload</button>
+          <button class="sd-btn sd-btn-del" onclick="sdDelete('${r.id}')"><i class="fa-solid fa-trash"></i> Delete</button>
+        </div></td></tr>`;}).join('');
+    $('sd-list').innerHTML=`<table class="sd-table"><thead><tr><th>#</th><th>डेटा का नाम</th><th>प्रकार</th><th>फाइलें</th><th>साइज़</th><th>अंतिम बदलाव</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function showProg(txt,pct){const p=$('sd-progress');if(!p)return;p.style.display='block';p.innerHTML=`<div>${txt}</div><div class="sd-bar"><i style="width:${pct||0}%"></i></div>`;}
+  function hideProg(ms){setTimeout(()=>{const p=$('sd-progress');if(p)p.style.display='none';},ms||1500);}
+
+  /* फाइलें Firebase Storage पर अपलोड (एक-एक करके, कुल progress के साथ) */
+  async function uploadFiles(recId,fileList){
+    const files=Array.from(fileList); const total=files.reduce((a,f)=>a+f.size,0)||1; let done=0; const out=[];
+    for(let i=0;i<files.length;i++){
+      const f=files[i]; const rel=f.webkitRelativePath||f.name;
+      const path=`${ST_ROOT}/${recId}/${Date.now()}_${i}_${safeName(f.name)}`;
+      const task=firebaseStorage.ref(path).put(f,{contentType:f.type||'application/octet-stream'});
+      await new Promise((res,rej)=>{
+        task.on('state_changed',s=>{
+          const pct=Math.round((done+s.bytesTransferred)*100/total);
+          showProg(`<i class="fa-solid fa-cloud-arrow-up fa-bounce"></i> अपलोड हो रहा है (${i+1}/${files.length}): <b>${esc(f.name)}</b> — ${pct}%`,pct);
+        },rej,res);
+      });
+      const url=await task.snapshot.ref.getDownloadURL();
+      done+=f.size;
+      out.push({name:f.name,relPath:rel,size:f.size,type:f.type||'',url,path,at:Date.now()});
+    }
+    return out;
+  }
+  async function stDelete(path){if(!path)return;try{await firebaseStorage.ref(path).delete();}catch(e){if(!(e&&e.code==='storage/object-not-found'))console.warn('storage delete',e);}}
+
+  /* ---- नया डेटा: नाम + फाइल/फोल्डर चुनते ही auto upload + auto save ---- */
+  window.sdPickNew=async function(inp,kind){
+    const files=inp.files; if(!files||!files.length)return;
+    const name=($('sd-name').value||'').trim();
+    if(!name){alert('पहले "डेटा का नाम" लिखें, फिर फाइल/फोल्डर चुनें।');inp.value='';return;}
+    if(!fbReady()){alert('Firebase अभी तैयार नहीं है।');inp.value='';return;}
+    if(BUSY){alert('एक Upload चल रहा है, पूरा होने दें।');inp.value='';return;}
+    BUSY=true; const id=db.ref(ROOT).push().key; let uploaded=[];
+    try{
+      uploaded=await uploadFiles(id,files);
+      const now=Date.now();
+      await db.ref(ROOT+'/'+id).set({name,type:kind,files:uploaded,createdAt:now,updatedAt:now});
+      showProg('✅ Firebase में Save हो गया: <b>'+esc(name)+'</b> ('+uploaded.length+' फाइल)',100); hideProg(2500);
+      toast('✅ डेटा Save हो गया'); $('sd-name').value=''; await loadList();
+    }catch(e){
+      console.error(e); for(const f of uploaded) await stDelete(f.path);
+      showProg('❌ Upload नहीं हुआ: '+esc(e.message||e.code||e),0); hideProg(6000);
+      alert('❌ Upload/Save नहीं हो पाया।\n\nकारण: '+(e.message||e.code||e)+'\n\nयदि बार-बार ऐसा हो तो Firebase Storage Rules जाँचें।');
+    }finally{BUSY=false; inp.value='';}
+  };
+
+  const find=id=>RECS.find(r=>r.id===id);
+  function pickFiles(kind,cb){
+    const i=document.createElement('input'); i.type='file'; i.multiple=true; i.style.display='none';
+    if(kind==='folder'){i.setAttribute('webkitdirectory','');i.setAttribute('directory','');}
+    i.onchange=()=>{const f=i.files; if(f&&f.length)cb(f); setTimeout(()=>i.remove(),500);}; document.body.appendChild(i); i.click();
+  }
+  function closeModal(){const m=$('sd-modal-bg');if(m)m.remove();}
+  function openModal(title,body){
+    closeModal(); const m=document.createElement('div'); m.id='sd-modal-bg'; m.className='sd-modal-bg';
+    m.innerHTML=`<div class="sd-modal"><div class="sd-modal-h"><span>${title}</span><button class="sd-btn sd-btn-slate" onclick="sdCloseModal()"><i class="fa-solid fa-xmark"></i> बंद</button></div><div class="sd-modal-b" id="sd-modal-body">${body}</div></div>`;
+    m.addEventListener('click',e=>{if(e.target===m)closeModal();}); document.body.appendChild(m);
+  }
+  window.sdCloseModal=closeModal;
+  function fileRows(r,editable){
+    if(!(r.files||[]).length) return '<div class="sd-empty">इसमें कोई फाइल नहीं है।</div>';
+    return r.files.map((f,i)=>`<div class="sd-frow"><span class="sd-fn">${esc(f.relPath||f.name)}</span><span class="sd-fs">${fmtSize(f.size)}</span>
+      <a class="sd-btn sd-btn-open" href="${esc(f.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-eye"></i></a>
+      <a class="sd-btn sd-btn-slate" href="${esc(f.url)}" download="${esc(f.name)}" target="_blank" rel="noopener"><i class="fa-solid fa-download"></i></a>
+      ${editable?`<button class="sd-btn sd-btn-del" onclick="sdRemoveFile('${r.id}',${i})"><i class="fa-solid fa-trash"></i></button>`:''}</div>`).join('');
+  }
+  window.sdOpen=function(id){const r=find(id);if(!r)return;openModal('📂 '+esc(r.name),fileRows(r,false));};
+
+  window.sdEdit=function(id){
+    const r=find(id);if(!r)return;
+    openModal('✏️ Edit: '+esc(r.name),`
+      <label style="font-weight:800">डेटा का नाम</label>
+      <input type="text" id="sd-edit-name" value="${esc(r.name)}">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="sd-btn sd-btn-edit" onclick="sdSaveName('${r.id}')"><i class="fa-solid fa-floppy-disk"></i> नाम Save करें</button>
+        <button class="sd-btn sd-btn-open" onclick="sdAddMore('${r.id}','file')"><i class="fa-solid fa-file-arrow-up"></i> फाइल जोड़ें</button>
+        <button class="sd-btn sd-btn-reload" onclick="sdAddMore('${r.id}','folder')"><i class="fa-solid fa-folder-plus"></i> फोल्डर जोड़ें</button>
+      </div>
+      <div id="sd-edit-prog" class="sd-progress" style="display:none;background:#0f172a;color:#fff"></div>
+      <div id="sd-edit-files">${fileRows(r,true)}</div>`);
+  };
+  function refreshEdit(id){const r=find(id);const b=$('sd-edit-files');if(r&&b)b.innerHTML=fileRows(r,true);}
+  window.sdSaveName=async function(id){
+    const r=find(id);if(!r)return; const n=($('sd-edit-name').value||'').trim(); if(!n){alert('नाम खाली नहीं हो सकता।');return;}
+    try{await db.ref(ROOT+'/'+id).update({name:n,updatedAt:Date.now()});r.name=n;render();toast('✅ नाम Save हो गया');}catch(e){alert('❌ '+(e.message||e));}
+  };
+  window.sdAddMore=function(id,kind){
+    const r=find(id);if(!r)return; if(BUSY){alert('एक Upload चल रहा है।');return;}
+    pickFiles(kind,async files=>{
+      BUSY=true; let up=[];
+      try{
+        up=await uploadFiles(id,files);
+        const all=(r.files||[]).concat(up);
+        await db.ref(ROOT+'/'+id).update({files:all,type:(kind==='folder'||r.type==='folder')?'folder':'file',updatedAt:Date.now()});
+        r.files=all; if(kind==='folder') r.type='folder'; r.updatedAt=Date.now(); render(); refreshEdit(id); toast('✅ जुड़ गया और Save हो गया');
+      }catch(e){console.error(e);for(const f of up) await stDelete(f.path);alert('❌ '+(e.message||e));}
+      finally{BUSY=false;hideProg(300);}
+    });
+  };
+  window.sdRemoveFile=async function(id,i){
+    const r=find(id);if(!r||!r.files[i])return; const f=r.files[i];
+    if(!confirm('"'+(f.relPath||f.name)+'" हटानी है?'))return;
+    try{await stDelete(f.path); const rest=r.files.filter((_,k)=>k!==i); await db.ref(ROOT+'/'+id).update({files:rest,updatedAt:Date.now()}); r.files=rest; render(); refreshEdit(id); toast('🗑️ फाइल हटा दी');}
+    catch(e){alert('❌ '+(e.message||e));}
+  };
+
+  /* Reload: नई फाइल/फोल्डर से पुराना बदलें (नाम वही रहेगा) */
+  window.sdReplace=function(id){
+    const r=find(id);if(!r)return; if(BUSY){alert('एक Upload चल रहा है।');return;}
+    const kind=confirm('"'+r.name+'" को नई चीज़ से बदलना है।\n\nOK = फोल्डर चुनें\nCancel = फाइल चुनें')?'folder':'file';
+    pickFiles(kind,async files=>{
+      if(!confirm('पुरानी '+(r.files||[]).length+' फाइल हटाकर नई '+files.length+' फाइल Save करनी हैं?'))return;
+      BUSY=true; let up=[];
+      try{
+        up=await uploadFiles(id,files);
+        const old=r.files||[];
+        await db.ref(ROOT+'/'+id).update({files:up,type:kind,updatedAt:Date.now()});
+        for(const f of old) await stDelete(f.path);
+        r.files=up; r.type=kind; r.updatedAt=Date.now(); render(); toast('✅ Reload हो गया');
+      }catch(e){console.error(e);for(const f of up) await stDelete(f.path);alert('❌ '+(e.message||e));}
+      finally{BUSY=false;hideProg(300);}
+    });
+  };
+  window.sdDelete=async function(id){
+    const r=find(id);if(!r)return;
+    if(!confirm('"'+r.name+'" और उसकी सभी '+(r.files||[]).length+' फाइलें हमेशा के लिए हटानी हैं?'))return;
+    try{for(const f of (r.files||[])) await stDelete(f.path); await db.ref(ROOT+'/'+id).remove(); RECS=RECS.filter(x=>x.id!==id); render(); toast('🗑️ डेटा हटा दिया गया');}
+    catch(e){alert('❌ '+(e.message||e));}
+  };
+
+  /* ================= Google Drive Link (File / Folder) ================= */
+  const isDrive=r=>r&&(r.type==='drive-file'||r.type==='drive-folder');
+  function parseDrive(u){
+    u=String(u||'').trim(); if(!u) return null;
+    if(!/^https?:\/\//i.test(u)){ if(/^(drive|docs)\.google\.com/i.test(u)) u='https://'+u; else return null; }
+    let url; try{url=new URL(u);}catch(e){return null;}
+    if(!/(^|\.)google\.com$/.test(url.hostname)) return null;
+    const p=url.pathname; let m;
+    if((m=p.match(/\/folders\/([\w-]+)/))) return {kind:'folder',id:m[1],link:u};
+    if((m=p.match(/\/(document|spreadsheets|presentation)\/d\/([\w-]+)/))) return {kind:'file',id:m[2],gdoc:m[1],link:u};
+    if((m=p.match(/\/file\/d\/([\w-]+)/))) return {kind:'file',id:m[1],link:u};
+    const id=url.searchParams.get('id');
+    if(id) return {kind:/folderview/.test(p)?'folder':'file',id,link:u};
+    return null;
+  }
+  const driveInfo=r=>parseDrive(r.link)||{kind:r.type==='drive-folder'?'folder':'file',id:r.driveId,gdoc:r.gdoc,link:r.link};
+  const GEXT={document:'docx',spreadsheets:'xlsx',presentation:'pptx'};
+
+  window.sdSaveLink=async function(){
+    const name=($('sd-name').value||'').trim();
+    if(!name){alert('पहले "डेटा का नाम" लिखें, फिर Google Drive Link Save करें।');$('sd-name').focus();return;}
+    const info=parseDrive($('sd-link').value);
+    if(!info){alert('यह सही Google Drive File/Folder Link नहीं है।\nलिंक drive.google.com या docs.google.com से शुरू होना चाहिए।');return;}
+    if(!fbReady()){alert('Firebase अभी तैयार नहीं है।');return;}
+    try{
+      const id=db.ref(ROOT).push().key, now=Date.now();
+      const rec={name,type:'drive-'+info.kind,link:info.link,driveId:info.id,createdAt:now,updatedAt:now};
+      if(info.gdoc) rec.gdoc=info.gdoc;
+      await db.ref(ROOT+'/'+id).set(rec);
+      $('sd-name').value='';$('sd-link').value='';
+      toast('✅ Google Drive Link Save हो गया'); await loadList();
+    }catch(e){console.error(e);alert('❌ Link Save नहीं हुआ: '+(e.message||e));}
+  };
+
+  function previewSrc(info){
+    if(info.kind==='folder') return 'https://drive.google.com/embeddedfolderview?id='+info.id+'#list';
+    if(info.gdoc) return 'https://docs.google.com/'+info.gdoc+'/d/'+info.id+'/preview';
+    return 'https://drive.google.com/file/d/'+info.id+'/preview';
+  }
+  function driveOpen(r){
+    const info=driveInfo(r);
+    openModal('🔗 '+esc(r.name),`
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <a class="sd-btn sd-btn-open" href="${esc(r.link)}" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> Drive में खोलें</a>
+        <button class="sd-btn sd-btn-slate" onclick="sdDriveDownload('${r.id}')"><i class="fa-solid fa-download"></i> Download${info.kind==='folder'?' (पूरा फोल्डर .zip)':''}</button>
+      </div>
+      <iframe src="${esc(previewSrc(info))}" style="width:100%;height:60vh;border:1px solid #cbd5e1;border-radius:8px" allow="autoplay"></iframe>
+      <div style="font-size:.74rem;color:#64748b;margin-top:6px">Preview न दिखे तो Drive में File/Folder का Share "Anyone with the link" रखें।</div>`);
+  }
+  function driveEdit(r){
+    openModal('✏️ Edit: '+esc(r.name),`
+      <label style="font-weight:800">डेटा का नाम</label>
+      <input type="text" id="sd-edit-name" value="${esc(r.name)}">
+      <label style="font-weight:800">Google Drive Link</label>
+      <input type="text" id="sd-edit-link" value="${esc(r.link)}">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="sd-btn sd-btn-edit" onclick="sdDriveSaveEdit('${r.id}')"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+        <a class="sd-btn sd-btn-open" href="${esc(r.link)}" target="_blank" rel="noopener"><i class="fa-solid fa-eye"></i> खोलें</a>
+        <button class="sd-btn sd-btn-slate" onclick="sdDriveDownload('${r.id}')"><i class="fa-solid fa-download"></i> Download</button>
+      </div>`);
+  }
+  window.sdDriveSaveEdit=async function(id){
+    const r=find(id);if(!r)return;
+    const n=($('sd-edit-name').value||'').trim(); const info=parseDrive($('sd-edit-link').value);
+    if(!n){alert('नाम खाली नहीं हो सकता।');return;}
+    if(!info){alert('सही Google Drive Link डालें।');return;}
+    try{
+      const upd={name:n,type:'drive-'+info.kind,link:info.link,driveId:info.id,gdoc:info.gdoc||null,updatedAt:Date.now()};
+      await db.ref(ROOT+'/'+id).update(upd);
+      Object.assign(r,upd); render(); closeModal(); toast('✅ Save हो गया');
+    }catch(e){alert('❌ '+(e.message||e));}
+  };
+
+  /* ---- Download: File = सीधा; Folder = पूरा folder .zip (Google Drive API + JSZip) ---- */
+  function loadScript(src){return new Promise((res,rej)=>{if(window.JSZip)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('JSZip library load नहीं हुई'));document.head.appendChild(s);});}
+  function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},5000);}
+  const API='https://www.googleapis.com/drive/v3/files';
+  async function keyWorks(key,id){
+    try{const r=await fetch(`${API}/${id}?fields=id,name&supportsAllDrives=true&key=${encodeURIComponent(key)}`);return r.ok?await r.json():null;}catch(e){return null;}
+  }
+  async function getKeyAndMeta(id){
+    const cands=[];
+    try{const s=await db.ref('NPHS_SCHOOL_DATA_SETTINGS/driveApiKey').once('value');if(s.val())cands.push(s.val());}catch(e){}
+    try{if(typeof firebaseConfig!=='undefined'&&firebaseConfig.apiKey)cands.push(firebaseConfig.apiKey);}catch(e){}
+    for(const k of cands){const m=await keyWorks(k,id);if(m)return {key:k,meta:m};}
+    const k=prompt('पूरा Google Drive Folder download करने के लिए Google Drive API Key चाहिए (एक बार डालनी है, Firebase में Save हो जाएगी)।\n\nAPI Key बनाना: console.cloud.google.com → APIs & Services → "Google Drive API" Enable → Credentials → Create API key.\nFolder का Share "Anyone with the link" होना चाहिए।\n\nAPI Key यहाँ पेस्ट करें:');
+    if(!k||!k.trim())return null;
+    const m=await keyWorks(k.trim(),id);
+    if(!m){alert('❌ यह API Key इस Folder के लिए काम नहीं कर रही।\n\nजाँचें: (1) Google Drive API Enable है  (2) Folder का Share "Anyone with the link" है  (3) Key सही है।');return null;}
+    try{await db.ref('NPHS_SCHOOL_DATA_SETTINGS/driveApiKey').set(k.trim());}catch(e){}
+    return {key:k.trim(),meta:m};
+  }
+  const cleanZipName=s=>String(s||'file').replace(/[\\/:*?"<>|]+/g,'_').trim()||'file';
+  async function walkFolder(folderId,prefix,zip,key,st){
+    let tok='';
+    do{
+      const q=encodeURIComponent(`'${folderId}' in parents and trashed=false`);
+      const r=await fetch(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&key=${encodeURIComponent(key)}${tok?'&pageToken='+encodeURIComponent(tok):''}`);
+      if(!r.ok) throw new Error('Folder list नहीं मिली (HTTP '+r.status+')');
+      const j=await r.json(); tok=j.nextPageToken||'';
+      for(const f of (j.files||[])){
+        const nm=cleanZipName(f.name);
+        if(f.mimeType==='application/vnd.google-apps.folder'){await walkFolder(f.id,prefix+nm+'/',zip,key,st);continue;}
+        try{
+          let url,fname=nm;
+          if(f.mimeType.indexOf('application/vnd.google-apps.')===0){
+            const map={'application/vnd.google-apps.document':['application/vnd.openxmlformats-officedocument.wordprocessingml.document','.docx'],'application/vnd.google-apps.spreadsheet':['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.xlsx'],'application/vnd.google-apps.presentation':['application/vnd.openxmlformats-officedocument.presentationml.presentation','.pptx']};
+            const m=map[f.mimeType]||['application/pdf','.pdf'];
+            url=`${API}/${f.id}/export?mimeType=${encodeURIComponent(m[0])}&key=${encodeURIComponent(key)}`; if(!fname.toLowerCase().endsWith(m[1]))fname+=m[1];
+          } else url=`${API}/${f.id}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(key)}`;
+          const fr=await fetch(url); if(!fr.ok) throw new Error('HTTP '+fr.status);
+          let path=prefix+fname,n=1; while(st.names[path]){const d=fname.lastIndexOf('.');path=prefix+(d>0?fname.slice(0,d)+' ('+n+')'+fname.slice(d):fname+' ('+n+')');n++;}
+          st.names[path]=1; zip.file(path,await fr.blob()); st.n++;
+          showProg(`<i class="fa-solid fa-cloud-arrow-down fa-bounce"></i> Drive से डाउनलोड हो रहा है: <b>${st.n}</b> फाइलें — ${esc(fname)}`,Math.min(90,st.n*3));
+        }catch(e){console.warn('skip',f.name,e);st.fail.push(f.name);}
+      }
+    }while(tok);
+  }
+  window.sdDriveDownload=async function(id){
+    const r=find(id);if(!r)return; const info=driveInfo(r);
+    if(info.kind==='file'){
+      const u=info.gdoc?`https://docs.google.com/${info.gdoc}/d/${info.id}/export?format=${GEXT[info.gdoc]||'pdf'}`:`https://drive.google.com/uc?export=download&id=${info.id}`;
+      window.open(u,'_blank'); return;
+    }
+    if(BUSY){alert('एक काम चल रहा है, पूरा होने दें।');return;}
+    BUSY=true;
+    try{
+      showProg('Drive Folder की जाँच हो रही है...',3);
+      const km=await getKeyAndMeta(info.id); if(!km){hideProg(200);return;}
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+      const zip=new JSZip(), st={n:0,fail:[],names:{}}, root=cleanZipName(km.meta.name||r.name);
+      await walkFolder(info.id,root+'/',zip,km.key,st);
+      if(!st.n){alert('Folder खाली है या कोई फाइल download नहीं हो पाई।');hideProg(200);return;}
+      const blob=await zip.generateAsync({type:'blob'},m=>showProg('ZIP बन रही है... '+Math.round(m.percent)+'%',90+m.percent/10));
+      saveBlob(blob,root+'.zip');
+      showProg('✅ पूरा Folder Download हो गया: <b>'+esc(root)+'.zip</b> ('+st.n+' फाइल)',100);hideProg(3000);
+      if(st.fail.length) alert('ये '+st.fail.length+' फाइलें download नहीं हो पाईं:\n\n'+st.fail.slice(0,15).join('\n'));
+    }catch(e){console.error(e);hideProg(200);alert('❌ Folder Download नहीं हुआ: '+(e.message||e));}
+    finally{BUSY=false;}
+  };
+
+  /* पुराने handlers को Drive records के लिए जोड़ें (बाकी सब पहले जैसा) */
+  const _open=window.sdOpen,_edit=window.sdEdit,_replace=window.sdReplace;
+  window.sdOpen=function(id){const r=find(id);if(isDrive(r))return driveOpen(r);return _open(id);};
+  window.sdEdit=function(id){const r=find(id);if(isDrive(r))return driveEdit(r);return _edit(id);};
+  window.sdReplace=function(id){const r=find(id);if(isDrive(r))return driveEdit(r);return _replace(id);};
+
+  window.sdReloadList=function(){loadList();};
+  window.sdOnTab=function(){loadList();};
+})();
+</script>
 </body>
 </html>
