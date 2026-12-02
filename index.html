@@ -1268,6 +1268,10 @@
         .actt-matrix th.actt-class { text-align:left; white-space:nowrap; background:#f1f5f9; }
         .actt-matrix td.actt-time { white-space:normal; min-width:75px; }
         .actt-matrix tr { page-break-inside: avoid; }
+        .actt-bydate th, .actt-bydate td { font-size: 10pt; padding: 5px 6px; text-align: left; border: 1px solid #1f2937; }
+        .actt-bydate thead th { background: #0070c0 !important; color: #fff !important; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .actt-bydate td.actt-clsname { text-transform: lowercase; white-space: nowrap; }
+        .actt-bydate td.actt-time { white-space: nowrap; min-width: 0; }
 
         /* --- DASHBOARD CLASS-WISE GRAPH --- */
         .dash-chart-wrap { display: flex; align-items: flex-end; gap: 14px; height: 220px; padding: 20px 10px 0; overflow-x: auto; border-bottom: 2px solid #cbd5e1; }
@@ -2428,6 +2432,32 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                             <button class="btn btn-danger" onclick="plLockPhotos()"><i class="fa-solid fa-lock"></i> Lock Photo</button>
                             <button class="btn btn-success" onclick="plAskUnlock()"><i class="fa-solid fa-lock-open"></i> Unlock Photo</button>
                             <span id="photo-lock-status" style="font-weight:800;"></span>
+                        </div>
+                        <div id="bulk-photo-box" style="margin-top:14px; padding:14px 16px; border-radius:12px; background:linear-gradient(135deg,#eff6ff,#eef2ff); border:1px dashed #6366f1;">
+                            <div style="font-weight:900; color:#3730a3; margin-bottom:10px;"><i class="fa-solid fa-folder-open"></i> बल्क फोटो अपलोड (Bulk Photo Upload)</div>
+                            <div class="filter-row">
+                                <div class="filter-item">
+                                    <label>सत्र (Academic Year)</label>
+                                    <select id="bulk-photo-year">
+                                        <option value="2026-27">2026-27</option><option value="2027-28">2027-28</option>
+                                        <option value="2028-29">2028-29</option><option value="2029-30">2029-30</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item">
+                                    <label>कक्षा (Class)</label>
+                                    <select id="bulk-photo-class">
+                                        <option value="ALL">सभी कक्षाएं (All)</option>
+                                        <option value="NURSERY">NURSERY</option><option value="LKG">LKG</option><option value="UKG">UKG</option>
+                                        <option value="1ST">1ST</option><option value="2ND">2ND</option><option value="3RD">3RD</option>
+                                        <option value="4TH">4TH</option><option value="5TH">5TH</option><option value="6TH">6TH</option>
+                                        <option value="7TH">7TH</option><option value="8TH">8TH</option><option value="9TH">9TH</option>
+                                        <option value="10TH">10TH</option><option value="11TH">11TH</option><option value="12TH">12TH</option>
+                                    </select>
+                                </div>
+                                <input type="file" id="bulk-photo-folder" webkitdirectory directory multiple accept="image/*" style="display:none;" onchange="bulkPhotoUploadStart(this)">
+                                <button class="btn btn-primary" onclick="document.getElementById('bulk-photo-folder').click()"><i class="fa-solid fa-folder-open"></i> फोल्डर Attach करें</button>
+                            </div>
+                            <div style="margin-top:8px; font-size:.8rem; color:#475569;">फोटो की फाइल का नाम इस तरह होना चाहिए: <b>STUDENT_NAME_ROLLNO</b> (जैसे ADARSH_MEHRA_23398003). फोटो रोल नं. (और नाम) से मिलाकर अपने-आप अपलोड हो जाएगी।</div>
                         </div>
                         <div id="photo-list-area" class="table-responsive" style="margin-top:15px;"></div>
                     </div>
@@ -7527,6 +7557,80 @@ function initPortalYear(){
 पासपोर्ट साइज़: ${PHOTO_TARGET_W}×${PHOTO_TARGET_H}`); }catch(err){console.error('Photo upload error',err);alert('❌ फोटो सेव नहीं हुई। पुरानी फोटो सुरक्षित है।\n\n'+(err.message||err));}finally{if(inputEl)inputEl.value='';}
         }
 
+        /* --- BULK PHOTO UPLOAD (फोल्डर से सभी फोटो एक साथ) --- */
+        function bulkPhotoModal(html, keepOpen) {
+            let m = document.getElementById('bulk-photo-modal');
+            if(!m) {
+                m = document.createElement('div');
+                m.id = 'bulk-photo-modal';
+                m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;';
+                document.body.appendChild(m);
+            }
+            m.innerHTML = `<div style="background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4);">${html}${keepOpen ? '' : '<div style="text-align:right;margin-top:14px;"><button class="btn btn-primary" onclick="document.getElementById(\'bulk-photo-modal\').remove()">OK</button></div>'}</div>`;
+            return m;
+        }
+
+        async function bulkPhotoUploadStart(inputEl) {
+            const files = Array.from(inputEl && inputEl.files ? inputEl.files : []).filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
+            const yr = document.getElementById('bulk-photo-year').value;
+            const cls = document.getElementById('bulk-photo-class').value;
+            const escH = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            if(!files.length) { alert('चुने गए फोल्डर में कोई फोटो नहीं मिली।'); if(inputEl) inputEl.value = ''; return; }
+            const backup = [];
+            try {
+                if(cloudHydratePromise) await cloudHydratePromise;
+                if(!cloudReady) throw new Error('Firebase sync तैयार नहीं है।');
+                const done = new Set(), notFound = [], locked = [], nameDiff = [], failed = [];
+                for(let i = 0; i < files.length; i++) {
+                    const f = files[i];
+                    bulkPhotoModal(`<h3 style="margin:0 0 8px;color:#3730a3;"><i class="fa-solid fa-spinner fa-spin"></i> फोटो अपलोड हो रही हैं...</h3><div style="font-weight:800;">${i + 1} / ${files.length}</div><div style="font-size:.8rem;color:#64748b;word-break:break-all;">${escH(f.name)}</div>`, true);
+                    await new Promise(r => setTimeout(r, 0));
+                    const base = f.name.replace(/\.[^.]+$/, '').trim();
+                    const p = base.lastIndexOf('_');
+                    const rollPart = p >= 0 ? base.slice(p + 1) : base;
+                    const namePart = p >= 0 ? base.slice(0, p).replace(/_/g, ' ') : '';
+                    let cands = students.filter(s => s['YEAR'] === yr && (cls === 'ALL' || s['CLASS'] === cls) && cleanString(s['ROLL NO.']) === cleanString(rollPart));
+                    if(cands.length > 1 && namePart) {
+                        const byName = cands.filter(s => cleanString(s['NAME OF STUDENT']) === cleanString(namePart));
+                        if(byName.length) cands = byName;
+                    }
+                    if(cands.length !== 1) { notFound.push(base + (cands.length > 1 ? ' (एक से ज्यादा छात्र मिले)' : '')); continue; }
+                    const st = cands[0];
+                    if(typeof window.plIsPhotoLocked === 'function' && window.plIsPhotoLocked(yr, st['CLASS'])) { locked.push(base); continue; }
+                    try {
+                        const dataURL = await new Promise((resolve, reject) => { const rd = new FileReader(); rd.onerror = () => reject(new Error('फाइल पढ़ी नहीं जा सकी')); rd.onload = e => resolve(e.target.result); rd.readAsDataURL(f); });
+                        const img = await new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Image format पढ़ा नहीं जा सका')); im.src = dataURL; });
+                        const compressed = compressImageToDataURL(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+                        backup.push({ st, photo: st['PHOTO'], ever: st['_PHOTO_EVER_UPLOADED'], rej: st['_PHOTO_REJECTED'] });
+                        st['PHOTO'] = compressed; st['_PHOTO_EVER_UPLOADED'] = true; delete st['_PHOTO_REJECTED'];
+                        done.add(st);
+                        const sn = cleanString(st['NAME OF STUDENT']), fn = cleanString(namePart);
+                        if(fn && sn && sn !== fn && !sn.includes(fn) && !fn.includes(sn)) nameDiff.push(`${base} → ${st['NAME OF STUDENT']}`);
+                    } catch(e) { failed.push(base + ' (' + (e.message || e) + ')'); }
+                }
+                if(done.size) {
+                    bulkPhotoModal(`<h3 style="margin:0 0 8px;color:#3730a3;"><i class="fa-solid fa-cloud-arrow-up"></i> Firebase में सेव हो रहा है...</h3>`, true);
+                    persistStudents();
+                    await flushCloudStore();
+                    if(cloudStore._dirty.has('NPHS_EXCEL_STUDENTS_V2')) {
+                        backup.reverse().forEach(b => { b.st['PHOTO'] = b.photo; if(b.ever === undefined) delete b.st['_PHOTO_EVER_UPLOADED']; else b.st['_PHOTO_EVER_UPLOADED'] = b.ever; if(b.rej !== undefined) b.st['_PHOTO_REJECTED'] = b.rej; });
+                        persistStudents();
+                        throw new Error('Firebase Database में सेव की पुष्टि नहीं हुई। पुरानी फोटो सुरक्षित हैं।');
+                    }
+                    try { logActivity('बल्क फोटो अपलोड की', `${done.size} छात्रों की फोटो (कक्षा ${cls === 'ALL' ? 'सभी' : cls} | सत्र ${yr})`); } catch(_e) {}
+                }
+                const list = (title, arr, color) => arr.length ? `<div style="margin-top:10px;"><b style="color:${color};">${title} (${arr.length}):</b><div style="max-height:130px;overflow:auto;font-size:.78rem;color:#334155;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-top:4px;">${arr.map(escH).join('<br>')}</div></div>` : '';
+                bulkPhotoModal(`<h3 style="margin:0 0 10px;color:#15803d;"><i class="fa-solid fa-circle-check"></i> बल्क फोटो अपलोड पूरा</h3>
+                    <div style="font-size:1rem;line-height:1.8;">कुल फोटो फाइल: <b>${files.length}</b><br>✅ अपलोड हुई फोटो (छात्र): <b style="color:#15803d;font-size:1.15rem;">${done.size}</b><br>सत्र: <b>${escH(yr)}</b> | कक्षा: <b>${cls === 'ALL' ? 'सभी कक्षाएं' : escH(cls)}</b><br>फोटो Firebase में सेव हो गई और Current Photo में दिख रही है।</div>
+                    ${list('मैच नहीं हुई (रोल नं. नहीं मिला)', notFound, '#b91c1c')}${list('Locked कक्षा - छोड़ी गई', locked, '#9a3412')}${list('नाम थोड़ा अलग (रोल नं. से अपलोड हुई)', nameDiff, '#a16207')}${list('त्रुटि', failed, '#b91c1c')}`);
+                const area = document.getElementById('photo-list-area');
+                if(area && area.innerHTML.trim()) { try { loadStudentPhotoTable(); } catch(_e) {} }
+            } catch(err) {
+                console.error('Bulk photo upload error', err);
+                bulkPhotoModal(`<h3 style="margin:0 0 8px;color:#b91c1c;">❌ बल्क अपलोड पूरा नहीं हुआ</h3><div>${escH(err.message || err)}</div>`);
+            } finally { if(inputEl) inputEl.value = ''; }
+        }
+
         /* --- PHOTO REJECT (फोटो रिजेक्ट करें, नई फोटो लेने के लिए) --- */
         function photoRejectedCardHTML(roll) {
             return `<div id="photo-thumb-${roll}" style="display:inline-flex; flex-direction:column; align-items:center; gap:3px; padding:8px 12px 9px; min-width:150px; border:2px dashed #93b4f0; border-radius:14px; background:#f8faff; text-align:center; line-height:1.15;">
@@ -11793,16 +11897,16 @@ function initPortalYear(){
         function printAllClassTimeTables() {
             const yr = document.getElementById('tt-year').value;
             const ex = document.getElementById('tt-exam').value;
-            const ALL_CLASSES_TT = ["LKG","UKG","1ST","2ND","3RD","4TH","5TH","6TH","7TH","8TH","9TH","10TH"];
+            const ALL_CLASSES_TT = ["NURSERY","LKG","UKG","1ST","2ND","3RD","4TH","5TH","6TH","7TH","8TH","9TH","10TH"];
             const byDate = {};
             const byClass = {};
             let foundCount = 0;
             ALL_CLASSES_TT.forEach(cls => {
                 const ttKey = `${cls}_${yr}_${ex}`;
                 const list = timeTableDB[ttKey] || [];
+                byClass[cls] = { times: [], has: list.length > 0 };
                 if(!list.length) return;
                 foundCount++;
-                byClass[cls] = { times: [] };
                 list.forEach(r => {
                     const d = r.date || '';
                     if(!byDate[d]) byDate[d] = { day: r.day || '', subjects: {} };
@@ -11817,22 +11921,23 @@ function initPortalYear(){
                 alert("चयनित सत्र एवं परीक्षा के लिए किसी भी कक्षा की समय सारणी सेव नहीं मिली। कृपया पहले कम से कम एक कक्षा की समय सारणी सेव करें, फिर इसे प्रिंट करें।");
                 return;
             }
-            const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+            const esc = v => String(v == null ? '' : v).replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
             const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? `${m[3]}.${m[2]}.${m[1]}` : (d || '-'); };
             const sortedDates = Object.keys(byDate).sort((a,b) => a.localeCompare(b));
-            const dateHeads = sortedDates.map(d => `<th>${esc(fmtDate(d))}<small>${esc(byDate[d].day || '')}</small></th>`).join('');
-            const classRows = ALL_CLASSES_TT.filter(cls => byClass[cls]).map(cls => {
+            /* फोटो जैसा format: Class | तारीखें (columns) | Time — हर कक्षा एक row में */
+            const dateHeads = sortedDates.map(d => `<th>${esc(fmtDate(d))}</th>`).join('');
+            const classRows = ALL_CLASSES_TT.map(cls => {
                 const cells = sortedDates.map(d => {
                     const subjects = byDate[d].subjects[cls] || [];
                     return `<td>${subjects.length ? subjects.map(esc).join(' / ') : ''}</td>`;
                 }).join('');
                 const times = byClass[cls].times.map(esc).join('<br>');
-                return `<tr><th class="actt-class">${esc(cls)}</th>${cells}<td class="actt-time">${times}</td></tr>`;
+                return `<tr><td class="actt-clsname">${esc(cls)}</td>${cells}<td class="actt-time">${times}</td></tr>`;
             }).join('');
             document.getElementById('all-class-tt-print-area').innerHTML = `
                 <div class="actt-header"><h2>${esc(marksheetConfigDB.schoolName)}</h2>
                 <h4>समस्त कक्षाओं की परीक्षा समय सारणी (ALL CLASS TIME TABLE) - ${esc(ex)} (${esc(yr)})</h4></div>
-                <table class="actt-matrix"><thead><tr><th>Class</th>${dateHeads}<th>Time</th></tr></thead><tbody>${classRows}</tbody></table>`;
+                <table class="actt-matrix actt-bydate"><thead><tr><th>Class</th>${dateHeads}<th>Time</th></tr></thead><tbody>${classRows}</tbody></table>`;
             window.print();
         }
 
