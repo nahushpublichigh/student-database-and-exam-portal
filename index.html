@@ -7521,7 +7521,7 @@ function initPortalYear(){
 
         async function handleStudentPhotoUpload(inputEl, roll, yr) {
             const file=inputEl&&inputEl.files?inputEl.files[0]:null; if(!file)return;
-            try{ const dataURL=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('फोटो फाइल पढ़ी नहीं जा सकी'));reader.onload=e=>resolve(e.target.result);reader.readAsDataURL(file);}); const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Image format पढ़ा नहीं जा सका'));im.src=dataURL;}); const compressed=compressImageToDataURL(img,img.naturalWidth||img.width,img.naturalHeight||img.height); const idx=students.findIndex(s=>cleanString(s['ROLL NO.'])===cleanString(roll)&&s['YEAR']===yr); if(idx===-1)throw new Error('छात्र रिकॉर्ड नहीं मिला!'); if(!cloudReady)throw new Error('Firebase sync तैयार नहीं है।'); const st=students[idx], path=migrationPhotoPath(st,idx); const url=await uploadMediaDataURL(compressed,path); if(!url||url===compressed)throw new Error('Storage URL प्राप्त नहीं हुआ'); await firebaseStorageRoot.child(path).getMetadata(); const previous=st.PHOTO; st.PHOTO=url; st._PHOTO_EVER_UPLOADED=true; delete st._PHOTO_REJECTED; persistStudents(); await flushCloudStore(); if(cloudStore._dirty.has('NPHS_EXCEL_STUDENTS_V2')){st.PHOTO=previous;persistStudents();throw new Error('Firebase Database में सेव की पुष्टि नहीं हुई');} try{logActivity('छात्र फोटो अपलोड की',`Roll ${roll} - ${st['NAME OF STUDENT']||''} (कक्षा ${st['CLASS']||''} | सत्र ${yr})`);}catch(e){} const holder=document.getElementById(`photo-thumb-${roll}`);if(holder)holder.outerHTML=`<img src="${url}" class="photo-thumb" id="photo-thumb-${roll}">`; alert(`फोटो Storage में सेव हुई और Database URL अपडेट हुआ।
+            try{ const dataURL=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('फोटो फाइल पढ़ी नहीं जा सकी'));reader.onload=e=>resolve(e.target.result);reader.readAsDataURL(file);}); const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Image format पढ़ा नहीं जा सका'));im.src=dataURL;}); const compressed=compressImageToDataURL(img,img.naturalWidth||img.width,img.naturalHeight||img.height); const idx=students.findIndex(s=>cleanString(s['ROLL NO.'])===cleanString(roll)&&s['YEAR']===yr); if(idx===-1)throw new Error('छात्र रिकॉर्ड नहीं मिला!'); if(!cloudReady)throw new Error('Firebase sync तैयार नहीं है।'); const st=students[idx]; const url=compressed; const previous=st.PHOTO; st.PHOTO=url; st._PHOTO_EVER_UPLOADED=true; delete st._PHOTO_REJECTED; persistStudents(); await flushCloudStore(); if(cloudStore._dirty.has('NPHS_EXCEL_STUDENTS_V2')){st.PHOTO=previous;persistStudents();throw new Error('Firebase Database में सेव की पुष्टि नहीं हुई');} try{logActivity('छात्र फोटो अपलोड की',`Roll ${roll} - ${st['NAME OF STUDENT']||''} (कक्षा ${st['CLASS']||''} | सत्र ${yr})`);}catch(e){} const holder=document.getElementById(`photo-thumb-${roll}`);if(holder)holder.outerHTML=`<img src="${url}" class="photo-thumb" id="photo-thumb-${roll}">`; alert(`✅ फोटो Firebase में सेव हो गई।\n\nसाइज़: ${Math.max(1, Math.round(compressed.length*0.75/1024))} KB
 
 फॉर्मेट: JPEG/JPG
 पासपोर्ट साइज़: ${PHOTO_TARGET_W}×${PHOTO_TARGET_H}`); }catch(err){console.error('Photo upload error',err);alert('❌ फोटो सेव नहीं हुई। पुरानी फोटो सुरक्षित है।\n\n'+(err.message||err));}finally{if(inputEl)inputEl.value='';}
@@ -7744,10 +7744,8 @@ function initPortalYear(){
                 });
                 if(cloudHydratePromise) await cloudHydratePromise;
                 if(!cloudReady) throw new Error('Firebase sync तैयार नहीं है।');
-                const st = students[idx], path = migrationPhotoPath(st, idx);
-                const url = await uploadMediaDataURL(normalized, path);
-                if(!url || url === normalized) throw new Error('Storage URL प्राप्त नहीं हुआ');
-                await firebaseStorageRoot.child(path).getMetadata();
+                const st = students[idx];
+                const url = normalized;
                 const previous = st['PHOTO'], prevEver = st['_PHOTO_EVER_UPLOADED'], prevRej = st['_PHOTO_REJECTED'];
                 st['PHOTO'] = url; st['_PHOTO_EVER_UPLOADED'] = true; delete st['_PHOTO_REJECTED'];
                 persistStudents(); await flushCloudStore();
@@ -7760,7 +7758,7 @@ function initPortalYear(){
                 try { logActivity('छात्र फोटो कैमरे से ली', `Roll ${roll} - ${st['NAME OF STUDENT'] || ''} (कक्षा ${st['CLASS'] || ''} | सत्र ${yr})`); } catch(_e) {}
                 const thumbHolder = document.getElementById(`photo-thumb-${roll}`);
                 if(thumbHolder) thumbHolder.outerHTML = `<img src="${url}" class="photo-thumb" id="photo-thumb-${roll}">`;
-                alert(`✅ कैमरा फोटो Storage में सेव हुई और Database में उसका लिंक अपडेट हुआ।\n\nफॉर्मेट: JPEG/JPG\nसाइज़: ${Math.max(1, Math.round(normalized.length*0.75/1024))} KB\nपासपोर्ट साइज़: ${PHOTO_TARGET_W}×${PHOTO_TARGET_H}`);
+                alert(`✅ कैमरा फोटो Firebase में सेव हो गई।\n\nफॉर्मेट: JPEG/JPG\nसाइज़: ${Math.max(1, Math.round(normalized.length*0.75/1024))} KB\nपासपोर्ट साइज़: ${PHOTO_TARGET_W}×${PHOTO_TARGET_H}`);
                 return true;
             } catch(err) {
                 console.error('Camera photo save error:', err);
