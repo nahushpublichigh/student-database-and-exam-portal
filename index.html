@@ -7730,6 +7730,8 @@ function initPortalYear(){
         }
 
         async function saveStudentPhotoFromCamera(roll, yr, dataURL) {
+            /* कैमरा फोटो भी अब base64 में नहीं, Firebase Storage में सेव होकर उसका लिंक (URL) students[].PHOTO में सेव होता है
+               (बिल्कुल वैसे ही जैसे Upload वाली फोटो)। Current Photo इसी लिंक से दिखती है। */
             const idx = students.findIndex(s => cleanString(s['ROLL NO.']) === cleanString(roll) && s['YEAR'] === yr);
             if(idx === -1) { alert('❌ छात्र रिकॉर्ड नहीं मिला!'); return false; }
             try {
@@ -7740,14 +7742,29 @@ function initPortalYear(){
                     img.onerror = () => reject(new Error('कैमरा फोटो decode नहीं हुई।'));
                     img.src = dataURL;
                 });
-                students[idx]['PHOTO'] = normalized; students[idx]['_PHOTO_EVER_UPLOADED'] = true; delete students[idx]['_PHOTO_REJECTED'];
-                try { logActivity('छात्र फोटो कैमरे से ली', `Roll ${roll} - ${students[idx]['NAME OF STUDENT'] || ''} (कक्षा ${students[idx]['CLASS'] || ''} | सत्र ${yr})`); } catch(_e) {}
+                if(cloudHydratePromise) await cloudHydratePromise;
+                if(!cloudReady) throw new Error('Firebase sync तैयार नहीं है।');
+                const st = students[idx], path = migrationPhotoPath(st, idx);
+                const url = await uploadMediaDataURL(normalized, path);
+                if(!url || url === normalized) throw new Error('Storage URL प्राप्त नहीं हुआ');
+                await firebaseStorageRoot.child(path).getMetadata();
+                const previous = st['PHOTO'], prevEver = st['_PHOTO_EVER_UPLOADED'], prevRej = st['_PHOTO_REJECTED'];
+                st['PHOTO'] = url; st['_PHOTO_EVER_UPLOADED'] = true; delete st['_PHOTO_REJECTED'];
+                persistStudents(); await flushCloudStore();
+                if(cloudStore._dirty.has('NPHS_EXCEL_STUDENTS_V2')) {
+                    st['PHOTO'] = previous; if(prevEver === undefined) delete st['_PHOTO_EVER_UPLOADED']; else st['_PHOTO_EVER_UPLOADED'] = prevEver;
+                    if(prevRej !== undefined) st['_PHOTO_REJECTED'] = prevRej;
+                    persistStudents();
+                    throw new Error('Firebase Database में सेव की पुष्टि नहीं हुई');
+                }
+                try { logActivity('छात्र फोटो कैमरे से ली', `Roll ${roll} - ${st['NAME OF STUDENT'] || ''} (कक्षा ${st['CLASS'] || ''} | सत्र ${yr})`); } catch(_e) {}
                 const thumbHolder = document.getElementById(`photo-thumb-${roll}`);
-                if(thumbHolder) thumbHolder.outerHTML = `<img src="${normalized}" class="photo-thumb" id="photo-thumb-${roll}">`;
-                return await saveStudentsAndSync(`✅ कैमरा फोटो सफलतापूर्वक सेव हो गई!\\n\\nफॉर्मेट: JPEG/JPG\\nसाइज़: ${Math.max(1, Math.round(normalized.length*0.75/1024))} KB\\nपासपोर्ट साइज़: ${PHOTO_TARGET_W}×${PHOTO_TARGET_H}`);
+                if(thumbHolder) thumbHolder.outerHTML = `<img src="${url}" class="photo-thumb" id="photo-thumb-${roll}">`;
+                alert(`✅ कैमरा फोटो Storage में सेव हुई और Database में उसका लिंक अपडेट हुआ।\n\nफॉर्मेट: JPEG/JPG\nसाइज़: ${Math.max(1, Math.round(normalized.length*0.75/1024))} KB\nपासपोर्ट साइज़: ${PHOTO_TARGET_W}×${PHOTO_TARGET_H}`);
+                return true;
             } catch(err) {
                 console.error('Camera photo save error:', err);
-                alert('❌ कैमरा फोटो सेव नहीं हो पाई।');
+                alert('❌ कैमरा फोटो सेव नहीं हो पाई। पुरानी फोटो सुरक्षित है।\n\n' + (err && err.message ? err.message : err));
                 return false;
             }
         }
@@ -15281,23 +15298,108 @@ function pxdShow(){
     area.innerHTML = '<div style="color:#64748b;font-size:.82rem;margin-bottom:8px;">दिखाए जा रहे: <b>'+list.length+'</b> / '+all.length+' छात्र</div>' +
         '<table><thead><tr><th>#</th><th>Photo</th><th>Roll No</th><th>Student Name</th><th>Father Name</th><th>Class</th><th class="no-print">Delete</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
-async function pxdRemoveFromStorage(yr, roll){
+/* ---- स्थायी (permanent) Delete: Database + Firebase Storage + base64 backup + migration record, सब हटते हैं ---- */
+function pxdIdentity(st){ return cleanString(st['YEAR']) + '|' + cleanString(st['ROLL NO.']) + '|' + cleanString(st['CLASS']); }
+function pxdBackupKey(st){ return encodeURIComponent(pxdIdentity(st)).replace(/%/g, '_'); }
+/* Storage download-URL से object का path निकालता है (…/o/<encoded path>?alt=media...) */
+function pxdPathFromUrl(u){
+    try { var m = String(u||'').match(/\/o\/([^?]+)/); return m ? decodeURIComponent(m[1]) : ''; } catch(e){ return ''; }
+}
+/* Storage object हटाना: "object नहीं मिला" को सफल माना जाता है, बाकी error आने पर false */
+async function pxdDeleteStorageRef(ref){
+    try { await ref.delete(); return true; }
+    catch(e){ var c = e && e.code ? String(e.code) : ''; if(c.indexOf('object-not-found') > -1) return true; console.error('Storage delete error', c, e); return false; }
+}
+/* इस छात्र की फोटो से जुड़ी सारी Storage files हटाओ (किसी और छात्र की फोटो कभी नहीं छूती) */
+async function pxdRemoveStudentStorage(st, oldPhoto, keepRefPaths){
+    var ok = true, paths = {};
+    var own = pxdPathFromUrl(oldPhoto);
+    if(own) paths[own] = true;
+    try { paths[migrationPhotoPath(st, students.indexOf(st))] = true; } catch(e){}
+    paths['students/' + cleanString(st['YEAR']) + '/' + cleanString(st['ROLL NO.']) + '.jpg'] = true;
+    var list = Object.keys(paths);
+    for(var i = 0; i < list.length; i++){
+        if(keepRefPaths[list[i]]) continue;            /* कोई दूसरा छात्र यही file इस्तेमाल कर रहा है → मत हटाओ */
+        if(!(await pxdDeleteStorageRef(firebaseStorageRoot.child(list[i])))) ok = false;
+    }
+    return ok;
+}
+/* Database (students) में बदलाव Firebase तक पहुँचा या नहीं — पुष्टि के बाद ही आगे का delete चलता है */
+async function pxdCommitStudents(){
     try {
-        if(typeof firebaseStorageRoot !== 'undefined' && firebaseStorageRoot){
-            await firebaseStorageRoot.child('students/' + cleanString(yr) + '/' + cleanString(roll) + '.jpg').delete();
+        if(cloudHydratePromise) await cloudHydratePromise;
+        if(!cloudReady) throw new Error('Firebase अभी तैयार नहीं है।');
+        persistStudents();
+        await flushCloudStore();
+        if(cloudStore._dirty.has('NPHS_EXCEL_STUDENTS_V2')) throw new Error('Firebase में डेटा सेव नहीं हुआ।');
+        return true;
+    } catch(err){
+        console.error('Delete photo save error:', err);
+        try { setCloudSyncStatus('error', err && err.message ? err.message : String(err)); } catch(_e){}
+        alert('❌ फोटो Delete नहीं हुई — Firebase में सेव नहीं हो पाया। कुछ भी नहीं हटाया गया।\n\n' + (err && err.message ? err.message : 'Unknown error'));
+        return false;
+    }
+}
+/* मुख्य काम: given students की फोटो हमेशा के लिए हटाओ।  सिर्फ PHOTO field खाली होती है; बाकी डेटा वैसा ही रहता है। */
+async function pxdPermanentDelete(targets){
+    var snap = targets.map(function(s){ return { st: s, photo: s['PHOTO'], ever: s['_PHOTO_EVER_UPLOADED'], rej: s['_PHOTO_REJECTED'], key: pxdBackupKey(s), id: pxdIdentity(s) }; });
+    var targetSet = new Set(targets);
+    /* 1) पहले Database से फोटो हटाकर Firebase में सेव की पुष्टि लें (fail हो तो सब कुछ जैसा था वैसा) */
+    snap.forEach(function(x){ x.st['_PHOTO_EVER_UPLOADED'] = true; x.st['PHOTO'] = ''; delete x.st['_PHOTO_REJECTED']; });
+    var saved = await pxdCommitStudents();
+    if(!saved){
+        snap.forEach(function(x){ x.st['PHOTO'] = x.photo; if(x.ever === undefined) delete x.st['_PHOTO_EVER_UPLOADED']; else x.st['_PHOTO_EVER_UPLOADED'] = x.ever; if(x.rej !== undefined) x.st['_PHOTO_REJECTED'] = x.rej; });
+        try { persistStudents(); } catch(_e){}
+        return { ok:false };
+    }
+    /* 2) दूसरे छात्रों की फोटो के Storage paths (इन्हें कभी नहीं हटाना) */
+    var keepRefPaths = {};
+    (students || []).forEach(function(s){ if(!targetSet.has(s) && s['PHOTO']){ var p = pxdPathFromUrl(s['PHOTO']); if(p) keepRefPaths[p] = true; } });
+    /* 3) Firebase Storage से फाइलें हटाओ (20-20 के group में) */
+    var storageFail = 0;
+    for(var i = 0; i < snap.length; i += 20){
+        var res = await Promise.all(snap.slice(i, i + 20).map(function(x){ return pxdRemoveStudentStorage(x.st, x.photo, keepRefPaths); }));
+        res.forEach(function(r){ if(!r) storageFail++; });
+    }
+    /* 4) Realtime Database में रखा base64 backup (photoMigrationBackup) हटाओ — यही पुरानी base64 फोटो की जगह घेरता है */
+    var backupFail = false;
+    try {
+        for(var j = 0; j < snap.length; j += 200){
+            var upd = {}; snap.slice(j, j + 200).forEach(function(x){ upd['photoMigrationBackup/' + x.key] = null; });
+            await db.ref().update(upd);
         }
-    } catch(_e) { /* फाइल पहले से नहीं है या delete की अनुमति नहीं */ }
+    } catch(e){ backupFail = true; console.error('Backup delete error', e); }
+    /* 5) migration का रिकॉर्ड भी साफ करो, ताकि वह इस फोटो को कभी दोबारा न लगाए/न गिने */
+    try {
+        var stt = photoMigrationState(), changed = false;
+        snap.forEach(function(x){
+            if(stt.items && stt.items[x.id]){ delete stt.items[x.id]; changed = true; }
+            if(stt.failedItems && stt.failedItems[x.id]){ delete stt.failedItems[x.id]; changed = true; }
+        });
+        if(changed){
+            stt.success = Object.values(stt.items || {}).filter(function(v){ return v && v.status === 'success'; }).length;
+            stt.failed = Object.keys(stt.failedItems || {}).length;
+            savePhotoMigrationState(stt);
+            try { renderPhotoMigrationPanel(); } catch(_e){}
+        }
+    } catch(e){ console.error('Migration state clean error', e); }
+    return { ok:true, storageFail:storageFail, backupFail:backupFail };
+}
+function pxdResultNote(r){
+    var n = '';
+    if(r.storageFail) n += '\n\n⚠️ ' + r.storageFail + ' फोटो की Storage file हट नहीं पाई (Storage rules/नेटवर्क जाँचें)। Database से फोटो हट चुकी है।';
+    if(r.backupFail) n += '\n\n⚠️ base64 backup पूरी तरह हट नहीं पाया (Realtime Database rules/नेटवर्क जाँचें)।';
+    return n;
 }
 async function pxdDeleteOne(roll, yr){
     var st = students.find(function(s){ return cleanString(s['ROLL NO.']) === cleanString(roll) && s['YEAR'] === yr; });
     if(!st){ alert('❌ छात्र रिकॉर्ड नहीं मिला!'); return; }
     if(pxdIsLocked(yr, st['CLASS'])){ alert('🔒 इस छात्र की फोटो Locked है — हटाई नहीं जा सकती।\nपहले Unlock Photo करें।'); return; }
     if(!st['PHOTO']){ alert('इस छात्र की फोटो पहले से उपलब्ध नहीं है।'); return; }
-    if(!confirm('क्या आप ' + (st['NAME OF STUDENT'] || '') + ' (Roll ' + roll + ', कक्षा ' + (st['CLASS'] || '') + ') की फोटो हमेशा के लिए Delete करना चाहते हैं?\n\nयह वापस नहीं आएगी।')) return;
-    st['_PHOTO_EVER_UPLOADED'] = true; st['PHOTO'] = ''; delete st['_PHOTO_REJECTED'];
+    if(!confirm('क्या आप ' + (st['NAME OF STUDENT'] || '') + ' (Roll ' + roll + ', कक्षा ' + (st['CLASS'] || '') + ') की फोटो हमेशा के लिए Delete करना चाहते हैं?\n\nयह फोटो Database, Firebase Storage और base64 backup — तीनों जगह से हट जाएगी और वापस नहीं आएगी।')) return;
     try { logActivity('छात्र फोटो Delete की', 'Roll ' + roll + ' - ' + (st['NAME OF STUDENT'] || '') + ' (कक्षा ' + (st['CLASS'] || '') + ' | सत्र ' + yr + ')'); } catch(_e) {}
-    await pxdRemoveFromStorage(yr, roll);
-    await saveStudentsAndSync('✅ फोटो हमेशा के लिए Delete हो गई।');
+    var r = await pxdPermanentDelete([st]);
+    if(r.ok) alert('✅ फोटो हमेशा के लिए Delete हो गई (Database + Storage + base64 backup)।' + pxdResultNote(r));
     pxdShow();
 }
 async function pxdDeleteAll(){
@@ -15310,17 +15412,14 @@ async function pxdDeleteAll(){
     var label = cls === 'ALL' ? 'सत्र ' + yr + ' की सभी कक्षाओं' : 'सत्र ' + yr + ' | कक्षा ' + cls;
     if(!withPhoto.length){ alert('चुने गए सत्र/कक्षा में कोई फोटो उपलब्ध नहीं है।'); return; }
     if(!targets.length){ alert('🔒 सभी फोटो Locked हैं — हटाई नहीं जा सकतीं।\nपहले Unlock Photo करें।'); return; }
-    if(!confirm(label + ' के ' + targets.length + ' छात्रों की फोटो हमेशा के लिए Delete करें?' + (lockedCount ? '\n\n(' + lockedCount + ' फोटो Locked हैं, वे नहीं हटेंगी।)' : '') + '\n\nयह वापस नहीं आएगी।')) return;
+    if(!confirm(label + ' के ' + targets.length + ' छात्रों की फोटो हमेशा के लिए Delete करें?' + (lockedCount ? '\n\n(' + lockedCount + ' फोटो Locked हैं, वे नहीं हटेंगी।)' : '') + '\n\nफोटो Database, Firebase Storage और base64 backup — तीनों जगह से हट जाएँगी और वापस नहीं आएँगी।')) return;
     if(cls === 'ALL'){
         var t = prompt('⚠️ आप सभी कक्षाओं की फोटो हटा रहे हैं।\nपक्का करने के लिए DELETE टाइप करें:');
         if(t === null || t.trim().toUpperCase() !== 'DELETE'){ alert('रद्द किया गया। कोई फोटो नहीं हटी।'); return; }
     }
-    targets.forEach(function(s){ s['_PHOTO_EVER_UPLOADED'] = true; s['PHOTO'] = ''; delete s['_PHOTO_REJECTED']; });
     try { logActivity('सभी छात्र फोटो Delete की', label + ' (' + targets.length + ' फोटो)'); } catch(_e) {}
-    for(var i = 0; i < targets.length; i += 20){
-        await Promise.all(targets.slice(i, i + 20).map(function(s){ return pxdRemoveFromStorage(yr, s['ROLL NO.']); }));
-    }
-    await saveStudentsAndSync('✅ ' + targets.length + ' छात्रों की फोटो हमेशा के लिए Delete हो गई।' + (lockedCount ? '\n(' + lockedCount + ' Locked फोटो सुरक्षित रहीं।)' : ''));
+    var r = await pxdPermanentDelete(targets);
+    if(r.ok) alert('✅ ' + targets.length + ' छात्रों की फोटो हमेशा के लिए Delete हो गई (Database + Storage + base64 backup)।' + (lockedCount ? '\n(' + lockedCount + ' Locked फोटो सुरक्षित रहीं।)' : '') + pxdResultNote(r));
     pxdShow();
 }
 </script>
