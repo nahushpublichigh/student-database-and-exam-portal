@@ -2459,6 +2459,38 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                             </div>
                             <div style="margin-top:8px; font-size:.8rem; color:#475569;">फोटो की फाइल का नाम इस तरह होना चाहिए: <b>STUDENT_NAME_ROLLNO</b> (जैसे ADARSH_MEHRA_23398003). फोटो रोल नं. (और नाम) से मिलाकर अपने-आप अपलोड हो जाएगी।</div>
                         </div>
+                        <div id="nophoto-box" style="margin-top:14px; padding:14px 16px; border-radius:12px; background:linear-gradient(135deg,#fff7ed,#fef2f2); border:1px dashed #f97316;">
+                            <div style="font-weight:900; color:#9a3412; margin-bottom:10px;"><i class="fa-solid fa-user-slash"></i> बिना फोटो वाले छात्र (Students Without Photo)</div>
+                            <div class="filter-row">
+                                <div class="filter-item">
+                                    <label>सत्र (Academic Year)</label>
+                                    <select id="np-year">
+                                        <option value="2026-27">2026-27</option><option value="2027-28">2027-28</option>
+                                        <option value="2028-29">2028-29</option><option value="2029-30">2029-30</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item">
+                                    <label>कक्षा (Class)</label>
+                                    <select id="np-class">
+                                        <option value="ALL">सभी कक्षाएं (All)</option>
+                                        <option value="NURSERY">NURSERY</option><option value="LKG">LKG</option><option value="UKG">UKG</option>
+                                        <option value="1ST">1ST</option><option value="2ND">2ND</option><option value="3RD">3RD</option>
+                                        <option value="4TH">4TH</option><option value="5TH">5TH</option><option value="6TH">6TH</option>
+                                        <option value="7TH">7TH</option><option value="8TH">8TH</option><option value="9TH">9TH</option>
+                                        <option value="10TH">10TH</option><option value="11TH">11TH</option><option value="12TH">12TH</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item">
+                                    <label>दिखाएं (Show)</label>
+                                    <select id="np-limit">
+                                        <option value="50" selected>50</option><option value="100">100</option>
+                                        <option value="150">150</option><option value="ALL">All</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-warning" onclick="loadNoPhotoTable()"><i class="fa-solid fa-list"></i> Show</button>
+                            </div>
+                            <div id="nophoto-list-area" class="table-responsive" style="margin-top:12px;"></div>
+                        </div>
                         <div id="photo-list-area" class="table-responsive" style="margin-top:15px;"></div>
                     </div>
                 </section>
@@ -4814,6 +4846,12 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                         <div class="card-header">कंट्रोल पैनल (Control Panel & Teacher Access Management)</div>
                         <div id="cp-working-key-note" style="margin-bottom:18px; padding:12px 16px; border-radius:10px; background:#eff6ff; border:1px dashed #60a5fa; color:#1e3a8a; font-weight:700;">
                             <i class="fa-solid fa-key"></i> नोट: Working Key = <b>Ctrl + Alt</b>
+                            <span id="wk-mode-ctrl" style="margin-left:14px; display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <span style="color:#1e3a8a;">| Working Key:</span>
+                                <button type="button" class="btn btn-danger" style="padding:4px 12px; font-size:.78rem;" onclick="wkSetMode(true)">Enable</button>
+                                <button type="button" class="btn btn-success" style="padding:4px 12px; font-size:.78rem;" onclick="wkSetMode(false)">Disable</button>
+                                <span id="wk-mode-status" style="font-weight:900;"></span>
+                            </span>
                         </div>
                         
                         <div style="margin-bottom: 25px; border-bottom: 2px dashed #cbd5e1; padding-bottom: 20px;">
@@ -5113,6 +5151,33 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                             </div>
                             <div id="rh-action-bar" class="hidden" style="margin-top:12px; text-align:right;">
                                 <button class="btn btn-success" onclick="applyResultHold()"><i class="fa-solid fa-lock"></i> Apply Hold</button>
+                            </div>
+                        </div>
+
+                        <!-- DVERY DANGER'S (नया) -->
+                        <div id="dvd-box" style="margin-top: 25px; border-top: 2px solid #cbd5e1; padding-top: 20px;">
+                            <button type="button" class="btn btn-danger" onclick="dvdOpen()"><i class="fa-solid fa-skull-crossbones"></i> Dvery Danger's</button>
+                            <span id="dvd-status-chip" style="margin-left:10px; font-weight:800;"></span>
+                            <div id="dvd-pass-row" style="display:none; margin-top:12px;">
+                                <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
+                                    <div class="form-group" style="margin:0;">
+                                        <label>पासवर्ड दर्ज करें (Enter Password)</label>
+                                        <input type="password" id="dvd-pass" placeholder="पासवर्ड दर्ज करें" autocomplete="off" style="width:220px;" onkeydown="if(event.key==='Enter')dvdCheckPass()">
+                                    </div>
+                                    <button type="button" class="btn btn-danger" onclick="dvdCheckPass()">Confirm</button>
+                                </div>
+                                <div id="dvd-pass-msg" style="font-size:.85rem; margin-top:8px; font-weight:bold; color:#dc2626;"></div>
+                            </div>
+                            <div id="dvd-panel" style="display:none; margin-top:14px; padding:14px 16px; border:1px solid #fca5a5; border-radius:10px; background:#fef2f2;">
+                                <div style="font-weight:800; color:#991b1b; margin-bottom:10px;">जिन विकल्पों में Print खाली (Blank) आना चाहिए उन्हें Tick करें:</div>
+                                <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px;"><label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #fecaca;border-radius:8px;font-weight:700;"><input type="checkbox" class="dvd-chk" value="marks" onchange="dvdSaveTicks()"> मार्क्स एंट्री</label><label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #fecaca;border-radius:8px;font-weight:700;"><input type="checkbox" class="dvd-chk" value="tc" onchange="dvdSaveTicks()"> स्थानांतरण प्रमाण पत्र</label><label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #fecaca;border-radius:8px;font-weight:700;"><input type="checkbox" class="dvd-chk" value="timetable" onchange="dvdSaveTicks()"> परीक्षा समय सारणी</label><label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #fecaca;border-radius:8px;font-weight:700;"><input type="checkbox" class="dvd-chk" value="admit" onchange="dvdSaveTicks()"> प्रवेश पत्र (Admit)</label><label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #fecaca;border-radius:8px;font-weight:700;"><input type="checkbox" class="dvd-chk" value="patrak" onchange="dvdSaveTicks()"> परीक्षा पत्रक प्रिंट (Print Exam Patrak)</label><label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #fecaca;border-radius:8px;font-weight:700;"><input type="checkbox" class="dvd-chk" value="marksheet" onchange="dvdSaveTicks()"> मार्क्सशीट (Marksheet)</label><label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #fecaca;border-radius:8px;font-weight:700;"><input type="checkbox" class="dvd-chk" value="ms9" onchange="dvdSaveTicks()"> कक्षा- नवमी मार्कशीट</label></div>
+                                <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                                    <button type="button" class="btn btn-secondary" onclick="dvdTickAll(true)">सभी Tick</button>
+                                    <button type="button" class="btn btn-secondary" onclick="dvdTickAll(false)">सभी Untick</button>
+                                    <button type="button" class="btn btn-danger" onclick="dvdSetEnabled(true)"><i class="fa-solid fa-toggle-on"></i> Enable (चालू)</button>
+                                    <button type="button" class="btn btn-success" onclick="dvdSetEnabled(false)"><i class="fa-solid fa-toggle-off"></i> Disable (बंद)</button>
+                                </div>
+                                <div style="margin-top:10px; font-size:.8rem; color:#7f1d1d;">Enable होने पर Tick किए गए विकल्पों में स्क्रीन पर Preview पहले जैसा दिखेगा, पर Print करने पर खाली (Blank) पेज आएगा। Disable करने पर सब पहले जैसा Print होगा।</div>
                             </div>
                         </div>
 
@@ -15292,6 +15357,35 @@ function pdPrint(){
                  'ms9-format','ms9-create',
                  'create-subject','fill-marks','print-patrak','correction-marks','marks-status','lock-marks'];
     var workingKeyOn = false;
+    var WK_MODE_KEY = 'NPHS_WORKING_KEY_MODE';
+
+    /* Working Key Enable/Disable: Enable (default) = पहले जैसा, Ctrl+Alt के बिना कुछ नहीं चलेगा।
+       Disable = Ctrl+Alt के बिना ही सब कुछ काम करेगा। */
+    function wkEnforced(){
+        try { return cloudStore.getItem(WK_MODE_KEY) !== 'off'; } catch(e){ return true; }
+    }
+    function wkRefreshUI(){
+        var el = document.getElementById('wk-mode-status');
+        if(!el) return;
+        el.innerHTML = wkEnforced()
+            ? '<span style="color:#b91c1c;"><i class="fa-solid fa-circle"></i> ENABLED — Ctrl + Alt ज़रूरी</span>'
+            : '<span style="color:#15803d;"><i class="fa-solid fa-circle"></i> DISABLED — बिना Working Key काम करेगा</span>';
+    }
+    window.wkSetMode = function(on){
+        try { cloudStore.setItem(WK_MODE_KEY, on ? 'on' : 'off'); } catch(e){}
+        workingKeyOn = false;
+        try { if(typeof logActivity === 'function') logActivity(on ? 'Working Key Enable किया' : 'Working Key Disable किया', 'Ctrl + Alt'); } catch(e){}
+        wkRefreshUI();
+        alert(on ? '⚠️ Working Key ENABLED: अब Ctrl + Alt दबाए बिना संबंधित विकल्प नहीं चलेंगे।'
+                 : '✅ Working Key DISABLED: अब Ctrl + Alt के बिना ही सब कुछ पहले की तरह काम करेगा।');
+    };
+    window.wkRefreshUI = wkRefreshUI;
+    wkRefreshUI();
+    document.addEventListener('DOMContentLoaded', wkRefreshUI);
+    window.addEventListener('load', function(){ wkRefreshUI(); setTimeout(wkRefreshUI, 1500); });
+    document.addEventListener('click', function(e){
+        if(e.target && e.target.closest && e.target.closest('[onclick*="control-panel"]')) setTimeout(wkRefreshUI, 50);
+    }, false);
 
     function gatedSection(el){
         var sec = (el && el.closest) ? el.closest('section.tab-content') : null;
@@ -15314,7 +15408,7 @@ function pdPrint(){
     }, true);
 
     function block(e){
-        if(workingKeyOn) return;
+        if(workingKeyOn || !wkEnforced()) return;
         if(!gatedSection(e.target)) return;
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -15324,7 +15418,7 @@ function pdPrint(){
         document.addEventListener(t, block, true);
     });
     document.addEventListener('keydown', function(e){
-        if(workingKeyOn) return;
+        if(workingKeyOn || !wkEnforced()) return;
         if(e.key === 'Control' || e.key === 'Alt') return;
         var k = String(e.key || '').toLowerCase();
         if(gatedSection(e.target) || ((e.ctrlKey || e.metaKey) && k === 'p' && activeGated())){
@@ -15335,7 +15429,7 @@ function pdPrint(){
     }, true);
     ['keypress','keyup'].forEach(function(t){
         document.addEventListener(t, function(e){
-            if(!workingKeyOn && gatedSection(e.target)){ e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation(); }
+            if(!workingKeyOn && wkEnforced() && gatedSection(e.target)){ e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation(); }
         }, true);
     });
 
@@ -18593,6 +18687,162 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
 
   window.sdReloadList=function(){loadList();};
   window.sdOnTab=function(){loadList();};
+})();
+</script>
+<style id="dvd-style">
+@media print { html.dvd-blank, html.dvd-blank body { background:#fff !important; } html.dvd-blank body { display:none !important; } }
+</style>
+<script id="dvd-script">
+/* ===== Dvery Danger's (Blank Print) + बिना फोटो वाले छात्र सूची ===== */
+(function(){
+  var KEY = 'NPHS_DVD_SETTINGS', PASS = '1997';
+  var MODS = {
+    marks:     ['fill-marks'],
+    tc:        ['generate-tc','tc-list','tc-panel-new'],
+    timetable: ['exam-timetable'],
+    admit:     ['admit-card','admit-card-range'],
+    patrak:    ['print-patrak'],
+    marksheet: ['generate-marksheet','marksheet-range','marksheet-classwise','correction-marksheet'],
+    ms9:       ['ms9-format','ms9-create']
+  };
+  function $(id){ return document.getElementById(id); }
+  function read(){
+    try { var o = JSON.parse(cloudStore.getItem(KEY) || 'null'); if(o && typeof o === 'object') return { enabled: !!o.enabled, modules: o.modules || {} }; } catch(e){}
+    return { enabled: false, modules: {} };
+  }
+  function write(st){ cloudStore.setItem(KEY, JSON.stringify(st)); }
+  function currentTabId(){
+    var sec = document.querySelector('section.tab-content:not(.hidden)');
+    return sec && sec.id ? sec.id.replace(/^tab-/, '') : '';
+  }
+  function isActive(){
+    var st = read(); if(!st.enabled) return false;
+    var tab = currentTabId(); if(!tab) return false;
+    for(var k in MODS){ if(st.modules[k] && MODS[k].indexOf(tab) > -1) return true; }
+    return false;
+  }
+  function sync(){ try { document.documentElement.classList.toggle('dvd-blank', isActive()); } catch(e){} }
+  function injectBlank(doc){
+    try {
+      if(!doc || doc.getElementById('dvd-blank-style')) return;
+      var st = doc.createElement('style'); st.id = 'dvd-blank-style'; st.media = 'print';
+      st.textContent = 'html,body{display:none!important}';
+      (doc.head || doc.documentElement).appendChild(st);
+    } catch(e){}
+  }
+  function refreshUI(){
+    var st = read();
+    var chip = $('dvd-status-chip'), wk = $('dvd-wk-status');
+    var html = st.enabled ? '<span style="color:#b91c1c;"><i class="fa-solid fa-circle"></i> ENABLED — Print Blank</span>' : '<span style="color:#15803d;"><i class="fa-solid fa-circle"></i> DISABLED — Print Normal</span>';
+    if(chip) chip.innerHTML = html; if(wk) wk.innerHTML = html;
+    document.querySelectorAll('.dvd-chk').forEach(function(c){ c.checked = !!st.modules[c.value]; });
+    sync();
+  }
+  window.dvdOpen = function(){
+    var panel = $('dvd-panel'), row = $('dvd-pass-row');
+    if(panel && panel.style.display === 'block'){ panel.style.display = 'none'; return; }
+    row.style.display = 'block'; $('dvd-pass').value = ''; $('dvd-pass-msg').textContent = '';
+    setTimeout(function(){ try { $('dvd-pass').focus(); } catch(e){} }, 50);
+  };
+  window.dvdCheckPass = function(){
+    var inp = $('dvd-pass');
+    if(inp.value !== PASS){ $('dvd-pass-msg').textContent = 'गलत पासवर्ड!'; inp.select(); return; }
+    inp.value = ''; $('dvd-pass-msg').textContent = '';
+    $('dvd-pass-row').style.display = 'none'; $('dvd-panel').style.display = 'block';
+    refreshUI();
+  };
+  window.dvdTickAll = function(v){ document.querySelectorAll('.dvd-chk').forEach(function(c){ c.checked = !!v; }); window.dvdSaveTicks(); };
+  window.dvdSaveTicks = function(){
+    var st = read(); st.modules = {};
+    document.querySelectorAll('.dvd-chk').forEach(function(c){ if(c.checked) st.modules[c.value] = true; });
+    write(st); sync();
+  };
+  window.dvdSetEnabled = function(on){
+    var panelOpen = $('dvd-panel') && $('dvd-panel').style.display === 'block';
+    if(panelOpen) window.dvdSaveTicks();
+    var st = read();
+    if(on && !Object.keys(st.modules).length){ alert('पहले Dvery Danger\'s खोलकर कम से कम एक विकल्प Tick करें।'); return; }
+    st.enabled = !!on; write(st);
+    try { logActivity(on ? "Dvery Danger's Enable किया" : "Dvery Danger's Disable किया", Object.keys(st.modules).join(', ')); } catch(e){}
+    refreshUI();
+    alert(on ? '⚠️ Dvery Danger\'s चालू: Tick किए गए विकल्पों में Print खाली आएगा (Preview सही दिखेगा)।' : '✅ Dvery Danger\'s बंद: सभी Print पहले जैसे आएंगे।');
+  };
+
+  /* Print से ठीक पहले और tab बदलने पर स्थिति जाँचें */
+  window.addEventListener('beforeprint', sync, true);
+  var _sw = window.switchTab;
+  if(typeof _sw === 'function'){ window.switchTab = function(){ var r = _sw.apply(this, arguments); sync(); if(arguments[0] === 'control-panel') refreshUI(); return r; }; }
+
+  /* नई print-window (popup) में भी Print खाली: जब Dvery Danger's चालू हो */
+  var _open = window.open;
+  window.open = function(){
+    var w = _open.apply(this, arguments);
+    try {
+      if(w && !arguments[0] && isActive()){
+        var d = w.document, ow = d.write;
+        d.write = function(str){
+          var h = String(str), tag = '<style media="print">html,body{display:none!important}</style>';
+          h = /<\/head>/i.test(h) ? h.replace(/<\/head>/i, tag + '</head>') : (/<body/i.test(h) ? h.replace(/<body/i, tag + '<body') : h + tag);
+          return ow.call(d, h);
+        };
+      }
+    } catch(e){}
+    return w;
+  };
+
+  /* Hidden iframe से होने वाले print (मार्कशीट/नवमी मार्कशीट आदि) में भी Print खाली */
+  try {
+    new MutationObserver(function(muts){
+      if(!isActive()) return;
+      muts.forEach(function(m){
+        m.addedNodes.forEach(function(n){
+          var frames = n.nodeType === 1 ? (n.tagName === 'IFRAME' ? [n] : Array.prototype.slice.call(n.querySelectorAll ? n.querySelectorAll('iframe') : [])) : [];
+          frames.forEach(function(f){
+            try { injectBlank(f.contentDocument); } catch(e){}
+            f.addEventListener('load', function(){ if(isActive()) try { injectBlank(f.contentDocument); } catch(e){} });
+          });
+        });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch(e){}
+
+  document.addEventListener('DOMContentLoaded', refreshUI);
+  setTimeout(refreshUI, 1500);
+
+  /* ===== बिना फोटो वाले छात्रों की सूची ===== */
+  function escH(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  window.loadNoPhotoTable = function(){
+    var yr = $('np-year').value, cls = $('np-class').value, limit = $('np-limit').value;
+    var area = $('nophoto-list-area');
+    /* दोनों सूची में एक ही element-id होते हैं, इसलिए एक समय में एक ही सूची दिखाएँ */
+    var main = $('photo-list-area'); if(main) main.innerHTML = '';
+    var all = students.filter(function(s){
+      if(s['YEAR'] !== yr || (cls !== 'ALL' && s['CLASS'] !== cls)) return false;
+      return !s['PHOTO'] && (s['_PHOTO_REJECTED'] || !s['_PHOTO_EVER_UPLOADED']);
+    });
+    if(!all.length){
+      area.innerHTML = '<p style="text-align:center; padding:20px; color:#15803d; font-weight:800;">✅ चुने गए सत्र/कक्षा में सभी छात्रों की फोटो मौजूद है (या कोई छात्र नहीं है)।</p>';
+      return;
+    }
+    var list = limit === 'ALL' ? all : all.slice(0, parseInt(limit, 10));
+    var rows = list.map(function(st){
+      var roll = st['ROLL NO.'];
+      var safeName = String(st['NAME OF STUDENT'] || 'Student').replace(/'/g, "\\'");
+      var photoCell = st['_PHOTO_REJECTED'] ? photoRejectedCardHTML(roll) : '<div class="photo-placeholder" id="photo-thumb-' + roll + '">No Photo</div>';
+      var locked = false; try { locked = typeof window.plIsPhotoLocked === 'function' && !!window.plIsPhotoLocked(yr, st['CLASS']); } catch(e){}
+      var actions = locked
+        ? '<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:#fee2e2;color:#991b1b;font-weight:800;font-size:.8rem;"><i class="fa-solid fa-lock"></i> Locked</span>'
+        : '<input type="file" accept="image/*" id="photo-file-' + roll + '" style="display:none;" onchange="handleStudentPhotoUpload(this, \'' + roll + '\', \'' + yr + '\')">' +
+          '<button class="btn btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="document.getElementById(\'photo-file-' + roll + '\').click()"><i class="fa-solid fa-upload"></i> Upload</button> ' +
+          '<button class="btn btn-warning" style="padding:5px 10px; font-size:0.78rem;" onclick="openCameraCapture(function(dataURL){ saveStudentPhotoFromCamera(\'' + roll + '\', \'' + yr + '\', dataURL); })"><i class="fa-solid fa-camera"></i> कैमरा से लें</button> ' +
+          '<button class="btn btn-danger" style="padding:5px 10px; font-size:0.78rem;" onclick="rejectStudentPhoto(\'' + roll + '\', \'' + yr + '\')"><i class="fa-solid fa-ban"></i> Reject</button>';
+      return '<tr><td>' + escH(roll) + '</td><td>' + escH(st['NAME OF STUDENT']) + '</td><td>' + escH(st['NAME OF FATHER']) + '</td><td>' + escH(st['CLASS']) + '</td><td>' + photoCell + '</td><td class="no-print">' + actions + '</td></tr>';
+    }).join('');
+    area.innerHTML = '<div style="margin-bottom:8px; font-weight:800; color:#9a3412;">बिना फोटो वाले कुल छात्र: ' + all.length + ' | दिखाए जा रहे: ' + list.length + '</div>' +
+      '<table><thead><tr><th>Roll No</th><th>Student Name</th><th>Father Name</th><th>Class</th><th>Current Photo</th><th class="no-print">Upload/Change Photo</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  };
+  var _lst = window.loadStudentPhotoTable;
+  if(typeof _lst === 'function'){ window.loadStudentPhotoTable = function(){ var a = $('nophoto-list-area'); if(a) a.innerHTML = ''; return _lst.apply(this, arguments); }; }
 })();
 </script>
 </body>
