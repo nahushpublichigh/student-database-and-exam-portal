@@ -1806,6 +1806,48 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
         }
 
 </style>
+<style id="patrak-bold-lines-css">
+/* परीक्षा पत्रक: Row/Column की लाइनें Bold + Black */
+#patrak-view-area table{border-collapse:collapse!important;border:2px solid #000!important}
+#patrak-view-area th,#patrak-view-area td{border:1.5px solid #000!important}
+/* मार्कशीट: TH/PRA या Weightage चालू होने पर कॉलम ज़्यादा होते हैं, इसलिए थोड़ा compact */
+.ms-table.ms-table-ext th,.ms-table.ms-table-ext td{padding:3px 2px!important;font-size:.62rem!important}
+.ms-table.ms-table-ext th{font-size:.58rem!important}
+.ms-table.ms-table-ext td.sub-name{padding-left:4px!important}
+</style>
+<style id="login-hex-orbit-css">
+/* Login page: 6 hexagon चित्र सर्कल में घूमते रहें (सीधे रहकर) + रंग बदलते रहें */
+@property --hxa { syntax: '<color>'; inherits: false; initial-value: #16296b; }
+@property --hxb { syntax: '<color>'; inherits: false; initial-value: #0b1740; }
+@keyframes hexOrbit {
+    from { transform: translate(-50%,-50%) translate(calc(var(--vx) * -1), calc(var(--vy) * -1)) rotate(0deg) translate(var(--vx), var(--vy)) rotate(0deg); }
+    to   { transform: translate(-50%,-50%) translate(calc(var(--vx) * -1), calc(var(--vy) * -1)) rotate(360deg) translate(var(--vx), var(--vy)) rotate(-360deg); }
+}
+@keyframes hexColor {
+    0%, 100% { --hxa: #16296b; --hxb: #0b1740; border-color: #f59e0b; }
+    17% { --hxa: #4a1470; --hxb: #1a0530; border-color: #e879f9; }
+    34% { --hxa: #0b5a63; --hxb: #031f24; border-color: #22d3ee; }
+    50% { --hxa: #17651f; --hxb: #04200b; border-color: #a3e635; }
+    67% { --hxa: #7a1526; --hxb: #2a050c; border-color: #fb7185; }
+    84% { --hxa: #7a4a0a; --hxb: #2a1503; border-color: #fbbf24; }
+}
+.hex {
+    background: linear-gradient(160deg, var(--hxa), var(--hxb));
+    animation-name: hexIn, hexOrbit, hexColor;
+    animation-duration: .7s, 26s, 12s;
+    animation-timing-function: cubic-bezier(.2,.8,.2,1), linear, ease-in-out;
+    animation-iteration-count: 1, infinite, infinite;
+    animation-fill-mode: backwards, none, none;
+    transition: transform .35s ease, scale .35s ease, box-shadow .35s ease, border-color .35s ease;
+}
+.hex:hover { scale: 1.06; }
+.hex-1 { --vx: -134.4px; --vy: -204.6px; animation-delay: .05s, .9s, 0s; }
+.hex-2 { --vx: 134.4px;  --vy: -204.6px; animation-delay: .15s, .9s, -2s; }
+.hex-4 { --vx: 212.8px;  --vy: 0px;      animation-delay: .35s, .9s, -4s; }
+.hex-6 { --vx: 134.4px;  --vy: 204.6px;  animation-delay: .55s, .9s, -6s; }
+.hex-5 { --vx: -134.4px; --vy: 204.6px;  animation-delay: .45s, .9s, -8s; }
+.hex-3 { --vx: -212.8px; --vy: 0px;      animation-delay: .25s, .9s, -10s; }
+</style>
 </head>
 <body>
 
@@ -2169,6 +2211,18 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                     <div class="menu-item" onclick="switchTab('fees-tuition')">2. ट्यूशन फीस (Tuition Fees)</div>
                     <div class="menu-item" onclick="switchTab('fees-bus')">3. बस फीस (Bus Fees)</div>
                     <div class="menu-item" onclick="switchTab('fees-print')">4. फीस स्ट्रक्चर प्रिंट (Print Fees Structure)</div>
+                </div>
+
+                <!-- NEW MAIN MENU OPTION: SCHOOL STOCK -->
+                <div class="menu-item" data-perm="school-stock" onclick="toggleSubmenu('school-stock-sub-menu')">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    <span>स्कूल स्टॉक (School Stock)</span>
+                    <i class="fa-solid fa-chevron-down" style="margin-left:auto; font-size:0.7rem;"></i>
+                </div>
+                <div id="school-stock-sub-menu" class="submenu">
+                    <div class="menu-item" onclick="switchTab('stock-add')">1. ऐड स्टॉक (Add Stock)</div>
+                    <div class="menu-item" onclick="switchTab('stock-list')">2. स्टॉक लिस्ट (Stock List)</div>
+                    <div class="menu-item" onclick="switchTab('stock-dead')">3. डेड स्टॉक (Dead Stock)</div>
                 </div>
 
                 <!-- NEW MAIN MENU OPTION: CUSTOM STUDENT PRINT -->
@@ -3872,6 +3926,11 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                 <section id="tab-fees-bus" class="tab-content hidden"><div class="fs-shell" id="fs-root-bus"></div></section>
                 <section id="tab-fees-print" class="tab-content hidden"><div class="fs-shell" id="fs-root-print"></div></section>
 
+                <!-- SCHOOL STOCK TABS -->
+                <section id="tab-stock-add" class="tab-content hidden"><div class="ss-shell" id="ss-root-add"></div></section>
+                <section id="tab-stock-list" class="tab-content hidden"><div class="ss-shell" id="ss-root-list"></div></section>
+                <section id="tab-stock-dead" class="tab-content hidden"><div class="ss-shell ss-dead" id="ss-root-dead"></div></section>
+
                 <!-- CUSTOM STUDENT DATABASE PRINT -->
                 <section id="tab-custom-student-print" class="tab-content hidden">
                     <div class="custom-print-shell">
@@ -4152,6 +4211,17 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                                 <div class="filter-item">
                                     <label>Row की चौड़ाई / ऊँचाई (mm)</label>
                                     <input type="number" id="patrak-row-h" min="3" max="40" step="0.5" placeholder="खाली = पहले जैसा" oninput="patrakApplyRowH()" style="width:150px;">
+                                </div>
+                                <div class="filter-item">
+                                    <label>Column की चौड़ाई / ऊँचाई (mm)</label>
+                                    <div style="display:flex;gap:6px;">
+                                        <input type="number" id="patrak-col-w" min="5" max="80" step="0.5" placeholder="चौड़ाई" title="अंकों वाले Column की चौड़ाई (mm)" oninput="patrakApplyColW()" style="width:90px;">
+                                        <input type="number" id="patrak-col-h" min="5" max="80" step="0.5" placeholder="ऊँचाई" title="Column Header (शीर्षक) की ऊँचाई (mm)" oninput="patrakApplyColW()" style="width:90px;">
+                                    </div>
+                                </div>
+                                <div class="filter-item">
+                                    <label>नाम Column की चौड़ाई (mm)</label>
+                                    <input type="number" id="patrak-name-w" min="15" max="90" step="0.5" placeholder="खाली = 38" title="Student / Father Name Column की चौड़ाई (mm)" oninput="patrakApplyColW()" style="width:120px;">
                                 </div>
                                 <button class="btn btn-warning" onclick="loadPatrakTable('filled')"><i class="fa-solid fa-eye"></i> शो (Show Patrak)</button>
                                 <button class="btn btn-success" onclick="exportMarksToExcel('patrak')" style="margin-left:auto;"><i class="fa-solid fa-file-excel"></i> एक्सेल डाउनलोड</button>
@@ -4795,6 +4865,25 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                                 <button type="submit" class="btn btn-success"><i class="fa-solid fa-floppy-disk"></i> फ़ॉर्मेट सेटिंग्स सेव करें</button>
                             </div>
                         </form>
+                        <div id="msx-card" style="margin-top:22px;padding:14px;border:2px solid #1e3a8a;border-radius:10px;background:#f8fafc;">
+                            <h4 style="margin:0 0 6px;color:#1e3a8a;"><i class="fa-solid fa-table-columns"></i> परीक्षा अनुसार TH / PRA कॉलम और Weightage (Marks)</h4>
+                            <p style="margin:0 0 10px;font-size:.85rem;color:#475569;">Tick करने पर उस परीक्षा के OBTAIN MARKS में विषय अनुसार <b>TH</b> (Theory), <b>PRA</b> (Project / Practical) और दोनों का <b>TOTAL</b> अपने-आप बनेगा। Weightage (marks) भरने पर उस परीक्षा के अंक उसी अनुपात में बदलकर <b>WTG</b> कॉलम में आएँगे (खाली / 0 = बंद)।</p>
+                            <div style="overflow-x:auto;">
+                            <table style="width:100%;border-collapse:collapse;font-size:.9rem;">
+                                <thead><tr style="background:#1e3a8a;color:#fff;"><th style="padding:6px;border:1px solid #94a3b8;text-align:left;">परीक्षा</th><th style="padding:6px;border:1px solid #94a3b8;">TH + PRA कॉलम दिखाएँ</th><th style="padding:6px;border:1px solid #94a3b8;">Weightage (marks) प्रति विषय</th></tr></thead>
+                                <tbody>
+                                    <tr><td style="padding:6px;border:1px solid #94a3b8;font-weight:700;">Quarterly</td><td style="padding:6px;border:1px solid #94a3b8;text-align:center;"><input type="checkbox" id="msx-q-tp"></td><td style="padding:6px;border:1px solid #94a3b8;text-align:center;"><input type="number" id="msx-q-w" min="0" step="0.5" placeholder="जैसे 10" style="width:110px;"></td></tr>
+                                    <tr><td style="padding:6px;border:1px solid #94a3b8;font-weight:700;">Half Yearly</td><td style="padding:6px;border:1px solid #94a3b8;text-align:center;"><input type="checkbox" id="msx-h-tp"></td><td style="padding:6px;border:1px solid #94a3b8;text-align:center;"><input type="number" id="msx-h-w" min="0" step="0.5" placeholder="जैसे 20" style="width:110px;"></td></tr>
+                                    <tr><td style="padding:6px;border:1px solid #94a3b8;font-weight:700;">Annual</td><td style="padding:6px;border:1px solid #94a3b8;text-align:center;"><input type="checkbox" id="msx-a-tp"></td><td style="padding:6px;border:1px solid #94a3b8;text-align:center;"><input type="number" id="msx-a-w" min="0" step="0.5" placeholder="जैसे 70" style="width:110px;"></td></tr>
+                                </tbody>
+                            </table>
+                            </div>
+                            <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                                <button type="button" id="msx-save-btn" class="btn btn-success" onclick="msxSave()"><i class="fa-solid fa-floppy-disk"></i> सेव करें</button>
+                                <button type="button" id="msx-edit-btn" class="btn btn-warning" onclick="msxEdit()"><i class="fa-solid fa-pen-to-square"></i> एडिट करें</button>
+                                <span id="msx-status" style="font-size:.85rem;font-weight:700;"></span>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -4885,6 +4974,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                                     <label><input type="checkbox" class="tch-perm-chk" value="fees-structure"> फीस स्ट्रक्चर (Fees Structure)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="custom-student-print"> प्रिंट (Print)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="school-data"> स्कूल डेटा (School Data)</label>
+                                    <label><input type="checkbox" class="tch-perm-chk" value="school-stock"> स्कूल स्टॉक (School Stock)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="create-roll"> रोल नंबर बनाएं (Create Roll No)</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="promote-student" checked> Pramot student</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="gen-link" checked> Generate Result Link</label>
@@ -6516,6 +6606,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
             if(tabId === 'view-data') applyTeacherViewScope();
             if(tabId === 'teacher-id') { buildTeacherIDClassGrid(); renderTeacherProfiles(); }
             if(tabId.indexOf('fees-') === 0 && typeof feesOnTab === 'function') feesOnTab(tabId);
+            if(tabId.indexOf('stock-') === 0 && typeof stockOnTab === 'function') stockOnTab(tabId);
             if(tabId.indexOf('paper-') === 0 && typeof paperOnTab === 'function') paperOnTab(tabId);
             if(tabId === 'custom-student-print') cspInit();
             if(tabId === 'school-data' && typeof window.sdOnTab === 'function') window.sdOnTab();
@@ -9610,7 +9701,7 @@ function initPortalYear(){
 
         /* --- TEACHER CREATION & CONTROL PANEL LOGIC --- */
         function getCurrentTeacher(){if(activeUserRole!=='TEACHER')return null;const m=/\((.*)\)$/.exec(currentUserLabel||'');const id=m?m[1]:'';return teacherAccountsDB.find(t=>String(t.id)===String(id))||null;}
-        function teacherHasPermission(tabId){const t=getCurrentTeacher();if(!t)return false;const p=tabId==='view-data'?'view-data':tabId;return (t.permissions||[]).includes(p)||(p==='view-data'&&(t.permissions||[]).includes('student-db'));}
+        function teacherHasPermission(tabId){const t=getCurrentTeacher();if(!t)return false;const p=tabId==='view-data'?'view-data':(tabId.indexOf('stock-')===0?'school-stock':tabId);return (t.permissions||[]).includes(p)||(p==='view-data'&&(t.permissions||[]).includes('student-db'));}
         function teacherCanClass(cls){if(activeUserRole!=='TEACHER')return true;const t=getCurrentTeacher();if(!t)return false;if(!Array.isArray(t.classSubjectAccess))return true;return t.classSubjectAccess.some(r=>cleanString(r.class)===cleanString(cls)&&Array.isArray(r.subjects)&&r.subjects.length);}
         function teacherCanSubject(cls,sub){if(activeUserRole!=='TEACHER')return true;const t=getCurrentTeacher();if(!t||!Array.isArray(t.classSubjectAccess))return true;const r=t.classSubjectAccess.find(x=>cleanString(x.class)===cleanString(cls));return !!(r&&r.subjects&&r.subjects.some(x=>cleanString(typeof x==='string'?x:x.name)===cleanString(sub)));}
         function teacherCanSubjectPart(cls,sub,part){if(part!=='project'||activeUserRole!=='TEACHER')return teacherCanSubject(cls,sub);const t=getCurrentTeacher();if(!t||!Array.isArray(t.classSubjectAccess))return true;const r=t.classSubjectAccess.find(x=>cleanString(x.class)===cleanString(cls));const x=r?.subjects?.find(y=>cleanString(typeof y==='string'?y:y.name)===cleanString(sub));return !!(x&&typeof x==='object'&&x.project);}
@@ -11448,6 +11539,7 @@ function initPortalYear(){
 
             html += `</tbody></table>`;
             area.innerHTML = html;
+            if(typeof patrakApplyColW === 'function') patrakApplyColW();
         }
 
         /* --- PATRAK ROW SIZE (mm) : खाली छोड़ने पर प्रिंट पहले जैसा ही रहता है --- */
@@ -11470,6 +11562,52 @@ function initPortalYear(){
             if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
         })();
 
+        /* --- PATRAK COLUMN SIZE (mm) : खाली छोड़ने पर पहले जैसा; भरने पर A4 में अपने-आप Fit (zoom) --- */
+        function patrakColVals() {
+            const g = id => { const e = document.getElementById(id); const v = e ? parseFloat(e.value) : 0; return v > 0 ? v : 0; };
+            return { w: g('patrak-col-w'), h: g('patrak-col-h'), n: g('patrak-name-w') };
+        }
+        function patrakColCss(scope, nCols, pageMm) {
+            const v = patrakColVals();
+            if(!v.w && !v.h && !v.n) return { css: '', zoom: 1, tw: 0 };
+            let css = '', zoom = 1, tw = 0;
+            if(v.w || v.n) {
+                const nm = v.n || 38, mk = v.w || 12, nu = 8, rl = 14;
+                tw = nu + rl + 2 * nm + Math.max(0, nCols - 4) * mk;
+                css += `${scope} table{table-layout:fixed!important;width:${tw}mm!important;max-width:none!important}`;
+                css += `${scope} tr>*:nth-child(1){width:${nu}mm!important}`;
+                css += `${scope} tr>*:nth-child(2){width:${rl}mm!important}`;
+                css += `${scope} tr>*:nth-child(3),${scope} tr>*:nth-child(4){width:${nm}mm!important}`;
+                css += `${scope} tr>*:nth-child(n+5){width:${mk}mm!important}`;
+                if(tw > pageMm) zoom = pageMm / tw;
+            }
+            if(v.h) css += `${scope} thead th{height:${v.h}mm!important;vertical-align:middle!important}`;
+            return { css: css, zoom: zoom, tw: tw };
+        }
+        function patrakApplyColW() {
+            let st = document.getElementById('patrak-col-style');
+            if(!st) { st = document.createElement('style'); st.id = 'patrak-col-style'; document.head.appendChild(st); }
+            const v = patrakColVals();
+            try {
+                [['NPHS_PATRAK_COL_W', v.w], ['NPHS_PATRAK_COL_H', v.h], ['NPHS_PATRAK_NAME_W', v.n]].forEach(p => { if(p[1]) localStorage.setItem(p[0], String(p[1])); else localStorage.removeItem(p[0]); });
+            } catch(e) {}
+            const area = document.getElementById('patrak-view-area');
+            const n = area ? area.querySelectorAll('thead th').length : 0;
+            const r = patrakColCss('#patrak-view-area', n || 8, 287);   // A4 landscape (5mm margin) = 287mm
+            st.textContent = r.css + (r.zoom < 1 ? `@media print{#patrak-view-area{zoom:${r.zoom.toFixed(4)}}}` : '');
+        }
+        (function(){
+            function init(){
+                try {
+                    [['NPHS_PATRAK_COL_W', 'patrak-col-w'], ['NPHS_PATRAK_COL_H', 'patrak-col-h'], ['NPHS_PATRAK_NAME_W', 'patrak-name-w']].forEach(p => {
+                        const sv = localStorage.getItem(p[0]); const e = document.getElementById(p[1]); if(sv && e) e.value = sv;
+                    });
+                    patrakApplyColW();
+                } catch(e) {}
+            }
+            if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+        })();
+
         /* --- PRINT EXAM PATRAK: A4 LANDSCAPE, FIT TO PAGE (नया विकल्प; पुराने प्रिंट बटन जैसे थे वैसे ही हैं) --- */
         function printPatrakLandscape(mode) {
             loadPatrakTable(mode || 'filled');
@@ -11481,6 +11619,7 @@ function initPortalYear(){
             let fs = colCount <= 10 ? 9.5 : colCount <= 14 ? 8.2 : colCount <= 18 ? 7 : colCount <= 24 ? 6 : 5.2;
             let pad = rowCount > 45 ? 1.1 : rowCount > 30 ? 1.6 : 2.2;
             const rh = patrakRowH();
+            const colInfo = patrakColCss('#pt-wrap', colCount, 285);   // A4 landscape (6mm margin) = 285mm
             const w = window.open('', '_blank', 'width=1400,height=900');
             if(!w) { alert('Print window blocked. कृपया browser में pop-up allow करें।'); return; }
             w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Exam Patrak - A4 Landscape</title>
@@ -11493,12 +11632,15 @@ function initPortalYear(){
                 #pt-wrap h3{margin:0 0 5px;font-size:10pt;color:#334155;text-align:center}
                 #pt-wrap > div{text-align:center;margin-bottom:5px!important}
                 table{width:100%;border-collapse:collapse;table-layout:auto;font-size:${fs}pt}
-                th,td{border:1px solid #475569;padding:${pad}px 2px;text-align:center;white-space:normal;word-break:break-word;line-height:1.15}
+                th,td{border:1.5px solid #000;padding:${pad}px 2px;text-align:center;white-space:normal;word-break:break-word;line-height:1.15}
+                table{border:2px solid #000}
                 thead{display:table-header-group}
                 thead th{background:#1e3a8a!important;color:#fff!important;font-weight:700}
                 tr{page-break-inside:avoid;break-inside:avoid}
                 td:nth-child(3),td:nth-child(4){text-align:left;padding-left:3px}
                 ${rh ? `tbody tr{height:${rh}mm} tbody td{padding-top:0;padding-bottom:0;vertical-align:middle}` : ''}
+                ${colInfo.css}
+                ${colInfo.zoom < 1 ? '#pt-wrap{zoom:' + colInfo.zoom.toFixed(4) + '}' : ''}
             </style></head><body><div id="pt-wrap">${area.innerHTML}</div>
             <script>window.onload=function(){setTimeout(function(){window.print();window.onafterprint=function(){window.close();}},300)};<\/script></body></html>`);
             w.document.close();
@@ -12441,6 +12583,54 @@ function initPortalYear(){
 
             let html = opts.noInfo ? '' : infoBar;
 
+                        /* ---- नए विकल्प: परीक्षा अनुसार TH/PRA कॉलम + Weightage (6.2 में सेव) ---- */
+            const msxEo = (marksheetConfigDB && marksheetConfigDB.exOpt) || {};
+            const msxQo = msxEo.Q || {}, msxHo = msxEo.H || {}, msxAo = msxEo.A || {};
+            const tpQ = !!msxQo.thpra, tpH = !!msxHo.thpra, tpA = !!msxAo.thpra;
+            const wQ = Math.max(0, parseFloat(msxQo.wtg) || 0), wH = Math.max(0, parseFloat(msxHo.wtg) || 0), wA = Math.max(0, parseFloat(msxAo.wtg) || 0);
+            const msxAny = tpQ || tpH || tpA || wQ > 0 || wH > 0 || wA > 0;
+            const msxR = n => String(Math.round((parseFloat(n) || 0) * 100) / 100);
+            const msxWf = (t, m, w) => (w > 0 && m > 0) ? Math.round(t / m * w * 100) / 100 : 0;
+            const qCols = 2 + (tpQ ? 3 : 1) + (wQ > 0 ? 1 : 0), hCols = 2 + (tpH ? 3 : 1) + (wH > 0 ? 1 : 0), aCols = 4 + (wA > 0 ? 1 : 0);
+            const msxHR = (tpQ || tpH || tpA) ? 3 : 2;
+            let msxThead;
+            if(!msxAny) {
+                msxThead = `
+                                    <thead>
+                                        <tr>
+                                            <th rowspan="2">SUBJECT</th>
+                                            <th colspan="3">QUARTARLY EXAM.</th>
+                                            <th colspan="3">HALF YEARLY EXAM.</th>
+                                            <th colspan="4">ANNUAL EXAMITION</th>
+                                            <th rowspan="2">REMARK</th>
+                                        </tr>
+                                        <tr>
+                                            <th>MAX</th>
+                                            <th>MINI</th>
+                                            <th>OBTAIN MARKS</th>
+                                            <th>MAX</th>
+                                            <th>MINI</th>
+                                            <th>OBTAIN MARKS</th>
+                                            <th>MAX</th>
+                                            <th>TH</th>
+                                            <th>PR</th>
+                                            <th>TOTAL</th>
+                                        </tr>
+                                    </thead>`;
+            } else {
+                const r1 = `<th rowspan="${msxHR}">SUBJECT</th><th colspan="${qCols}">QUARTARLY EXAM.</th><th colspan="${hCols}">HALF YEARLY EXAM.</th><th colspan="${aCols}">ANNUAL EXAMITION</th><th rowspan="${msxHR}">REMARK</th>`;
+                let r2 = '', r3 = '';
+                const leaf = l => { r2 += `<th rowspan="${msxHR - 1}">${l}</th>`; };
+                const grp = (l, kids) => { r2 += `<th colspan="${kids.length}">${l}</th>`; kids.forEach(k => { r3 += `<th>${k}</th>`; }); };
+                const wl = w => `WTG<br>(${msxR(w)})`;
+                const qh = (tp, w) => { leaf('MAX'); leaf('MINI'); if(tp) grp('OBTAIN MARKS', ['TH', 'PRA', 'TOTAL']); else leaf('OBTAIN MARKS'); if(w > 0) leaf(wl(w)); };
+                qh(tpQ, wQ); qh(tpH, wH);
+                leaf('MAX');
+                if(tpA) grp('OBTAIN MARKS', ['TH', 'PRA', 'TOTAL']); else { leaf('TH'); leaf('PR'); leaf('TOTAL'); }
+                if(wA > 0) leaf(wl(wA));
+                msxThead = `<thead><tr>${r1}</tr><tr>${r2}</tr>${r3 ? `<tr>${r3}</tr>` : ''}</thead>`;
+            }
+
             displayList.forEach(st => {
                 let roll = st['ROLL NO.'];
 
@@ -12453,6 +12643,7 @@ function initPortalYear(){
                 let totAMax = 0, totAObt = 0, totATh = 0, totAPr = 0;
 
                 let tableRowsHtml = '';
+                let totQTh = 0, totQPr = 0, totHTh = 0, totHPr = 0, totQW = 0, totHW = 0, totAW = 0;
 
                 activeSubjects.forEach(sub => {
                     let qObtVal = qMarks[sub.name] !== undefined ? qMarks[sub.name] : '0';
@@ -12466,11 +12657,27 @@ function initPortalYear(){
                     let aPrNum = parseFloat(aPrVal) || 0;
                     let aTotNum = aThNum + aPrNum;
 
-                    totQMax += sub.maxQ; totQMini += sub.minQ; totQObt += qNum;
-                    totHMax += sub.maxH; totHMini += sub.minH; totHObt += hNum;
-                    totAMax += sub.maxA; totAObt += aTotNum; totATh += aThNum; totAPr += aPrNum;
+                    /* नए विकल्प: TH/PRA (Practical/Project) और Weightage */
+                    const prMx = sub.hasPractical ? (parseFloat(sub.practicalMax) || 0) : 0;
+                    const qPrRaw = qMarks[sub.name + '_PR'] !== undefined ? qMarks[sub.name + '_PR'] : '0';
+                    const hPrRaw = hMarks[sub.name + '_PR'] !== undefined ? hMarks[sub.name + '_PR'] : '0';
+                    const qPrNum = sub.hasPractical ? (parseFloat(qPrRaw) || 0) : 0;
+                    const hPrNum = sub.hasPractical ? (parseFloat(hPrRaw) || 0) : 0;
+                    const qMaxE = tpQ ? (parseFloat(sub.maxQ) || 0) + prMx : sub.maxQ;
+                    const hMaxE = tpH ? (parseFloat(sub.maxH) || 0) + prMx : sub.maxH;
+                    const aMaxE = tpA ? (parseFloat(sub.maxA) || 0) + prMx : sub.maxA;
+                    const qTotE = tpQ ? qNum + qPrNum : qNum;
+                    const hTotE = tpH ? hNum + hPrNum : hNum;
+                    const qW = msxWf(qTotE, parseFloat(qMaxE) || 0, wQ);
+                    const hW = msxWf(hTotE, parseFloat(hMaxE) || 0, wH);
+                    const aW = msxWf(aTotNum, parseFloat(aMaxE) || 0, wA);
 
-                    tableRowsHtml += `
+                    totQMax += qMaxE; totQMini += sub.minQ; totQObt += qTotE; totQTh += qNum; totQPr += qPrNum; totQW += qW;
+                    totHMax += hMaxE; totHMini += sub.minH; totHObt += hTotE; totHTh += hNum; totHPr += hPrNum; totHW += hW;
+                    totAMax += aMaxE; totAObt += aTotNum; totATh += aThNum; totAPr += aPrNum; totAW += aW;
+
+                    if(!msxAny) {
+                        tableRowsHtml += `
                         <tr>
                             <td class="sub-name">${sub.name}</td>
                             <td>${sub.maxQ}</td>
@@ -12486,7 +12693,69 @@ function initPortalYear(){
                             <td>-</td>
                         </tr>
                     `;
+                    } else {
+                        let r = `<tr><td class="sub-name">${sub.name}</td>`;
+                        r += `<td>${qMaxE}</td><td>${sub.minQ}</td>`;
+                        r += tpQ ? `<td>${qObtVal}</td><td>${sub.hasPractical ? qPrRaw : '-'}</td><td>${msxR(qTotE)}</td>` : `<td>${qObtVal}</td>`;
+                        if(wQ > 0) r += `<td>${msxR(qW)}</td>`;
+                        r += `<td>${hMaxE}</td><td>${sub.minH}</td>`;
+                        r += tpH ? `<td>${hObtVal}</td><td>${sub.hasPractical ? hPrRaw : '-'}</td><td>${msxR(hTotE)}</td>` : `<td>${hObtVal}</td>`;
+                        if(wH > 0) r += `<td>${msxR(hW)}</td>`;
+                        r += `<td>${aMaxE}</td><td>${aThVal}</td><td>${(tpA && !sub.hasPractical) ? '-' : aPrVal}</td><td>${msxR(aTotNum)}</td>`;
+                        if(wA > 0) r += `<td>${msxR(aW)}</td>`;
+                        r += `<td>-</td></tr>`;
+                        tableRowsHtml += r;
+                    }
                 });
+
+                /* TOTAL / PERCENTAGE / RESULT पंक्तियाँ */
+                let msxFoot;
+                if(!msxAny) {
+                    msxFoot = `<tr style="background:#fef3c7;">
+                                            <td class="sub-name">TOTAL</td>
+                                            <td>${totQMax}</td>
+                                            <td>${totQMini}</td>
+                                            <td>${totQObt}</td>
+                                            <td>${totHMax}</td>
+                                            <td>${totHMini}</td>
+                                            <td>${totHObt}</td>
+                                            <td>${totAMax}</td>
+                                            <td>${totATh}</td>
+                                            <td>${totAPr}</td>
+                                            <td>${totAObt}</td>
+                                            <td>-</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="sub-name">PERCENTAGE</td>
+                                            <td colspan="3">${totQMax > 0 ? ((totQObt/totQMax)*100).toFixed(2) : 0}%</td>
+                                            <td colspan="3">${totHMax > 0 ? ((totHObt/totHMax)*100).toFixed(2) : 0}%</td>
+                                            <td colspan="5">${totAMax > 0 ? ((totAObt/totAMax)*100).toFixed(2) : 0}%</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="sub-name">RESULT</td>
+                                            <td colspan="11" style="font-size:0.9rem; color:#16a34a;">PASS</td>
+                                        </tr>`;
+                } else {
+                    const msxN = activeSubjects.length;
+                    const qhTot = (tp, mx, mi, th, pr, ob, w, wt) => `<td>${msxR(mx)}</td><td>${msxR(mi)}</td>` + (tp ? `<td>${msxR(th)}</td><td>${msxR(pr)}</td><td>${msxR(ob)}</td>` : `<td>${msxR(ob)}</td>`) + (w > 0 ? `<td>${msxR(wt)}</td>` : '');
+                    const pc = (o, m) => m > 0 ? ((o / m) * 100).toFixed(2) : 0;
+                    let wRow = '';
+                    if(wQ > 0 || wH > 0 || wA > 0) {
+                        const parts = []; let sO = 0, sM = 0;
+                        if(wQ > 0) { parts.push(`QUARTERLY : ${msxR(totQW)} / ${msxR(wQ * msxN)}`); sO += totQW; sM += wQ * msxN; }
+                        if(wH > 0) { parts.push(`HALF YEARLY : ${msxR(totHW)} / ${msxR(wH * msxN)}`); sO += totHW; sM += wH * msxN; }
+                        if(wA > 0) { parts.push(`ANNUAL : ${msxR(totAW)} / ${msxR(wA * msxN)}`); sO += totAW; sM += wA * msxN; }
+                        wRow = `<tr><td class="sub-name">WEIGHTAGE</td><td colspan="${qCols + hCols + aCols + 1}">${parts.join(' &nbsp;|&nbsp; ')} &nbsp;|&nbsp; TOTAL : ${msxR(sO)} / ${msxR(sM)} (${pc(sO, sM)}%)</td></tr>`;
+                    }
+                    msxFoot = `<tr style="background:#fef3c7;"><td class="sub-name">TOTAL</td>`
+                        + qhTot(tpQ, totQMax, totQMini, totQTh, totQPr, totQObt, wQ, totQW)
+                        + qhTot(tpH, totHMax, totHMini, totHTh, totHPr, totHObt, wH, totHW)
+                        + `<td>${msxR(totAMax)}</td><td>${msxR(totATh)}</td><td>${msxR(totAPr)}</td><td>${msxR(totAObt)}</td>` + (wA > 0 ? `<td>${msxR(totAW)}</td>` : '')
+                        + `<td>-</td></tr>`
+                        + `<tr><td class="sub-name">PERCENTAGE</td><td colspan="${qCols}">${pc(totQObt, totQMax)}%</td><td colspan="${hCols}">${pc(totHObt, totHMax)}%</td><td colspan="${aCols + 1}">${pc(totAObt, totAMax)}%</td></tr>`
+                        + wRow
+                        + `<tr><td class="sub-name">RESULT</td><td colspan="${qCols + hCols + aCols + 1}" style="font-size:0.9rem; color:#16a34a;">PASS</td></tr>`;
+                }
 
                 // केवल Annual Exam के आधार पर Percentage (Rank अब मार्कशीट में नहीं दिखाया जाता)
                 let perc = totAMax > 0 ? ((totAObt / totAMax) * 100).toFixed(2) : '0.00';
@@ -12533,54 +12802,10 @@ function initPortalYear(){
 
                                 <div class="ms-section-header">STATEMENTS OF MARKS</div>
 
-                                <table class="ms-table">
-                                    <thead>
-                                        <tr>
-                                            <th rowspan="2">SUBJECT</th>
-                                            <th colspan="3">QUARTARLY EXAM.</th>
-                                            <th colspan="3">HALF YEARLY EXAM.</th>
-                                            <th colspan="4">ANNUAL EXAMITION</th>
-                                            <th rowspan="2">REMARK</th>
-                                        </tr>
-                                        <tr>
-                                            <th>MAX</th>
-                                            <th>MINI</th>
-                                            <th>OBTAIN MARKS</th>
-                                            <th>MAX</th>
-                                            <th>MINI</th>
-                                            <th>OBTAIN MARKS</th>
-                                            <th>MAX</th>
-                                            <th>TH</th>
-                                            <th>PR</th>
-                                            <th>TOTAL</th>
-                                        </tr>
-                                    </thead>
+                                <table class="ms-table${msxAny ? ' ms-table-ext' : ''}">${msxThead}
                                     <tbody>
                                         ${tableRowsHtml}
-                                        <tr style="background:#fef3c7;">
-                                            <td class="sub-name">TOTAL</td>
-                                            <td>${totQMax}</td>
-                                            <td>${totQMini}</td>
-                                            <td>${totQObt}</td>
-                                            <td>${totHMax}</td>
-                                            <td>${totHMini}</td>
-                                            <td>${totHObt}</td>
-                                            <td>${totAMax}</td>
-                                            <td>${totATh}</td>
-                                            <td>${totAPr}</td>
-                                            <td>${totAObt}</td>
-                                            <td>-</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="sub-name">PERCENTAGE</td>
-                                            <td colspan="3">${totQMax > 0 ? ((totQObt/totQMax)*100).toFixed(2) : 0}%</td>
-                                            <td colspan="3">${totHMax > 0 ? ((totHObt/totHMax)*100).toFixed(2) : 0}%</td>
-                                            <td colspan="5">${totAMax > 0 ? ((totAObt/totAMax)*100).toFixed(2) : 0}%</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="sub-name">RESULT</td>
-                                            <td colspan="11" style="font-size:0.9rem; color:#16a34a;">PASS</td>
-                                        </tr>
+                                        ${msxFoot}
                                     </tbody>
                                 </table>
 
@@ -12875,6 +13100,42 @@ function initPortalYear(){
             document.addEventListener('input', e => { if (e.target && e.target.id === id) msdPreview(); });
         });
 
+        /* --- मार्कशीट: परीक्षा अनुसार TH/PRA कॉलम + Weightage (सेव / एडिट) --- */
+        function msxLock(lock) {
+            ['q', 'h', 'a'].forEach(k => {
+                const c = document.getElementById('msx-' + k + '-tp'), w = document.getElementById('msx-' + k + '-w');
+                if(c) c.disabled = lock; if(w) w.disabled = lock;
+            });
+            const sb = document.getElementById('msx-save-btn'), eb = document.getElementById('msx-edit-btn'), st = document.getElementById('msx-status');
+            if(sb) sb.style.display = lock ? 'none' : ''; if(eb) eb.style.display = lock ? '' : 'none';
+            if(st) { st.textContent = lock ? '✔ सेव है — बदलने के लिए "एडिट करें" दबाएँ' : 'बदलाव के बाद "सेव करें" दबाएँ'; st.style.color = lock ? '#16a34a' : '#b45309'; }
+        }
+        function msxLoad() {
+            const o = (marksheetConfigDB && marksheetConfigDB.exOpt) || null;
+            ['q', 'h', 'a'].forEach(k => {
+                const K = k.toUpperCase(), c = document.getElementById('msx-' + k + '-tp'), w = document.getElementById('msx-' + k + '-w');
+                if(!c || !w) return;
+                const e = (o && o[K]) || {};
+                c.checked = !!e.thpra; w.value = (parseFloat(e.wtg) > 0) ? e.wtg : '';
+            });
+            msxLock(!!(o && o.saved));
+        }
+        function msxSave() {
+            const out = { saved: true };
+            for(const k of ['q', 'h', 'a']) {
+                const c = document.getElementById('msx-' + k + '-tp'), wEl = document.getElementById('msx-' + k + '-w');
+                const raw = wEl.value.trim();
+                const w = raw === '' ? 0 : parseFloat(raw);
+                if(isNaN(w) || w < 0) { alert('Weightage (marks) सही संख्या में भरें (0 या उससे अधिक)।'); wEl.focus(); return; }
+                out[k.toUpperCase()] = { thpra: !!c.checked, wtg: w };
+            }
+            marksheetConfigDB.exOpt = out;
+            cloudStore.setItem('NPHS_MARKSHEET_CFG', JSON.stringify(marksheetConfigDB));
+            msxLock(true);
+            alert('TH / PRA और Weightage सेटिंग सुरक्षित हो गई! अब मार्कशीट इसी के अनुसार बनेगी।');
+        }
+        function msxEdit() { msxLock(false); }
+
         function loadMarksheetConfigForm() {
             document.getElementById('cfg-school-name').value = marksheetConfigDB.schoolName || '';
             document.getElementById('cfg-block-dist').value = marksheetConfigDB.blockDist || '';
@@ -12883,10 +13144,12 @@ function initPortalYear(){
             document.getElementById('cfg-reg-no').value = marksheetConfigDB.regNo || '';
             document.getElementById('cfg-dise-code').value = marksheetConfigDB.diseCode || '';
             msdInit();
+            try { msxLoad(); } catch(e) {}
         }
 
         function saveMarksheetConfig(e) {
             e.preventDefault();
+            const __prevExOpt = marksheetConfigDB && marksheetConfigDB.exOpt;
             marksheetConfigDB = {
                 schoolName: document.getElementById('cfg-school-name').value.trim(),
                 blockDist: document.getElementById('cfg-block-dist').value.trim(),
@@ -12896,6 +13159,7 @@ function initPortalYear(){
                 diseCode: document.getElementById('cfg-dise-code').value.trim()
             };
             if (msdDraft) { marksheetConfigDB.logoL = msdDraft.logoL; marksheetConfigDB.logoR = msdDraft.logoR; marksheetConfigDB.wm = msdDraft.wm; }
+            if (__prevExOpt) marksheetConfigDB.exOpt = __prevExOpt;
             cloudStore.setItem('NPHS_MARKSHEET_CFG', JSON.stringify(marksheetConfigDB));
             ['L', 'R', 'W'].forEach(k => { if (msdImgs[k]) cloudStore.setItem(MSD_KEYS[k], msdImgs[k]); else cloudStore.removeItem(MSD_KEYS[k]); });
             alert("अंकसूची डिज़ाइन सेटिंग्स सुरक्षित कर ली गईं!");
@@ -18845,5 +19109,292 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
   if(typeof _lst === 'function'){ window.loadStudentPhotoTable = function(){ var a = $('nophoto-list-area'); if(a) a.innerHTML = ''; return _lst.apply(this, arguments); }; }
 })();
 </script>
+<!-- ===================== SCHOOL STOCK MODULE (Add Stock / Stock List / Dead Stock) ===================== -->
+<style>
+@keyframes ssRise{0%{opacity:0;transform:translateY(22px) scale(.97);filter:blur(5px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes ssGlow{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(36px,-26px) scale(1.22)}}
+@keyframes ssPulse{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.55)}50%{box-shadow:0 0 0 10px rgba(251,191,36,0)}}
+@keyframes ssPop{0%{opacity:0;transform:scale(.88) translateY(14px)}100%{opacity:1;transform:none}}
+.ss-shell{position:relative;overflow:hidden;border-radius:20px;padding:20px;color:#e2e8f0;min-height:60vh;background:radial-gradient(circle at 12% 8%,rgba(251,191,36,.22),transparent 32%),linear-gradient(135deg,#050816,#0f1f4d 55%,#1e3a8a);box-shadow:0 25px 60px rgba(15,23,42,.38)}
+.ss-shell::before,.ss-shell::after{content:'';position:absolute;width:340px;height:340px;border-radius:50%;filter:blur(80px);pointer-events:none;animation:ssGlow 10s ease-in-out infinite}
+.ss-shell::before{top:-120px;left:-90px;background:rgba(56,189,248,.25)}
+.ss-shell::after{bottom:-140px;right:-70px;background:rgba(168,85,247,.22);animation-delay:-5s}
+.ss-shell>*{position:relative;z-index:1}
+.ss-dead::before{background:rgba(248,113,113,.28)}
+.ss-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;color:#fff;padding:12px 6px 18px;animation:ssRise .6s ease both}
+.ss-kicker{font-size:.7rem;letter-spacing:3px;color:#fbbf24;font-weight:900}
+.ss-hero h2{margin:7px 0;font-size:1.65rem;color:#fff}
+.ss-hero p{color:#dbeafe;max-width:640px;margin:0}
+.ss-hero-icon{flex:none;width:78px;height:78px;border-radius:22px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a;font-size:2rem;animation:ssPulse 2.6s infinite}
+.ss-dead .ss-hero-icon{background:linear-gradient(135deg,#f87171,#b91c1c);color:#fff}
+.ss-strip{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between;padding:12px 16px;margin-bottom:16px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);animation:ssRise .7s ease both}
+.ss-strip b{color:#fbbf24;letter-spacing:.5px}
+.ss-strip .ss-school{font-weight:900;font-size:1.02rem;color:#fff}
+.ss-strip span{font-size:.84rem;color:#dbeafe}
+.ss-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px;margin-bottom:16px;backdrop-filter:blur(10px);animation:ssRise .8s ease both}
+.ss-card h3{margin:0 0 12px;color:#fff;font-size:1.05rem}
+.ss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.ss-f label{display:block;font-size:.78rem;font-weight:800;color:#bfdbfe;margin-bottom:5px}
+.ss-f input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:11px;border:1.5px solid rgba(255,255,255,.25);background:rgba(15,23,42,.65);color:#fff;font-size:.95rem;outline:none;transition:.2s}
+.ss-f input:focus{border-color:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.25)}
+.ss-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ss-chip{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#e0f2fe;padding:4px 11px;border-radius:99px;font-size:.74rem;cursor:pointer;transition:.2s}
+.ss-chip:hover{background:#fbbf24;color:#0f172a;transform:translateY(-2px)}
+.ss-check{margin-top:12px;padding:10px 14px;border-radius:11px;font-weight:800;font-size:.88rem;border:1px dashed rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
+.ss-check.ok{color:#bbf7d0;border-color:#22c55e;background:rgba(34,197,94,.14)}
+.ss-check.bad{color:#fecaca;border-color:#ef4444;background:rgba(239,68,68,.16)}
+.ss-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.ss-btn{border:0;border-radius:11px;padding:10px 18px;font-weight:800;font-size:.86rem;cursor:pointer;color:#fff;display:inline-flex;align-items:center;gap:7px;transition:.2s;position:relative;overflow:hidden}
+.ss-btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.ss-b-save{background:linear-gradient(135deg,#16a34a,#15803d)}
+.ss-b-edit{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.ss-b-del{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.ss-b-print{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.ss-b-pdf{background:linear-gradient(135deg,#dc2626,#9f1239)}
+.ss-b-xls{background:linear-gradient(135deg,#059669,#047857)}
+.ss-b-gray{background:linear-gradient(135deg,#64748b,#475569)}
+.ss-sm{padding:6px 11px;font-size:.76rem;border-radius:9px}
+.ss-tablewrap{overflow-x:auto;border-radius:12px;background:rgba(255,255,255,.97)}
+.ss-table{width:100%;border-collapse:collapse;color:#0f172a;font-size:.88rem}
+.ss-table th{background:linear-gradient(135deg,#0f1f4d,#1e3a8a);color:#fff;padding:10px 8px;text-align:center;font-size:.8rem;white-space:nowrap}
+.ss-table td{padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center}
+.ss-table td.l{text-align:left;font-weight:700}
+.ss-table tr:hover td{background:#eff6ff}
+.ss-table tfoot td{background:#fef3c7;font-weight:900;border-top:2px solid #f59e0b}
+.ss-good{color:#15803d;font-weight:800}.ss-badn{color:#b91c1c;font-weight:800}
+.ss-empty{padding:30px;text-align:center;color:#64748b;font-weight:700}
+.ss-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ss-toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:100000;padding:12px 22px;border-radius:12px;font-weight:800;color:#fff;background:#15803d;box-shadow:0 12px 30px rgba(0,0,0,.35);animation:ssPop .35s ease both}
+.ss-toast.err{background:#b91c1c}
+.ss-ov{position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+.ss-modal{width:100%;max-width:460px;border-radius:18px;padding:22px;color:#e2e8f0;background:radial-gradient(circle at 10% 0,rgba(251,191,36,.2),transparent 40%),linear-gradient(135deg,#050816,#0f1f4d);border:1px solid rgba(255,255,255,.2);box-shadow:0 30px 70px rgba(0,0,0,.55);animation:ssPop .35s ease both}
+.ss-modal h3{margin:0 0 10px;color:#fff;font-size:1.15rem}
+.ss-modal .ss-msg{line-height:1.6;font-size:.92rem}
+.ss-modal .ss-f{margin-bottom:10px}
+</style>
+
+<script>
+(function(){
+  const KEY='NPHS_SCHOOL_STOCK_DB';               /* cloudStore -> Firebase: portalData/NPHS_SCHOOL_STOCK_DB */
+  const SCHOOL='NAHUSH PUBLIC HIGH SCHOOL MOHLA';
+  const DISE='23390302804';
+  const COMMON=['Bench','Desk','Chair','Table','Almirah','Ceiling Fan','Tube Light','Computer','Laptop','Projector','Printer','Smart Board','Black Board','White Board','Water Cooler','Inverter','CCTV Camera','Dustbin','Sports Equipment','Books'];
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const toInt=v=>{if(String(v).trim()==='')return NaN;const n=Number(v);return(Number.isInteger(n)&&n>=0)?n:NaN;};
+  function getAll(){try{const a=JSON.parse(cloudStore.getItem(KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}}
+  function putAll(a){cloudStore.setItem(KEY,JSON.stringify(a));if(typeof flushCloudStore==='function')flushCloudStore();}
+  function year(){try{return getPortalYear();}catch(e){return'';}}
+  function today(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();}
+  function newId(){return 'stk_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+  let editId=null;
+
+  /* ---------- popups ---------- */
+  function toast(msg,err){document.querySelectorAll('.ss-toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='ss-toast'+(err?' err':'');d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
+  function closeModal(){const o=$('ss-ov');if(o)o.remove();}
+  function modal(html){closeModal();const o=document.createElement('div');o.id='ss-ov';o.className='ss-ov';o.innerHTML='<div class="ss-modal">'+html+'</div>';o.addEventListener('mousedown',e=>{if(e.target===o)closeModal();});document.body.appendChild(o);return o;}
+  function popup(title,msg){modal('<h3>'+title+'</h3><div class="ss-msg">'+msg+'</div><div class="ss-actions"><button class="ss-btn ss-b-edit" onclick="ssClose()"><i class="fa-solid fa-check"></i> ठीक है (OK)</button></div>');}
+  window.ssClose=closeModal;
+  let confirmCb=null;
+  function confirmBox(title,msg,cb){confirmCb=cb;modal('<h3>'+title+'</h3><div class="ss-msg">'+msg+'</div><div class="ss-actions"><button class="ss-btn ss-b-del" onclick="ssConfirmYes()"><i class="fa-solid fa-trash"></i> हाँ, डिलीट करें</button><button class="ss-btn ss-b-gray" onclick="ssClose()">रद्द करें</button></div>');}
+  window.ssConfirmYes=function(){const f=confirmCb;confirmCb=null;closeModal();if(f)f();};
+
+  /* ---------- validation (total = working + not working) ---------- */
+  function validate(name,total,work,bad,ignoreId){
+    if(!String(name).trim())return{t:'⚠️ सामग्री का नाम लिखें',m:'पहले सामग्री का नाम लिखें या चुनें।'};
+    if(isNaN(total)||total<1)return{t:'⚠️ कुल संख्या गलत है',m:'कुल संख्या 1 या उससे अधिक (पूर्ण संख्या) लिखें।'};
+    if(isNaN(work)||isNaN(bad))return{t:'⚠️ संख्या लिखें',m:'Working और Not Working दोनों में संख्या लिखें (न हो तो 0 लिखें)।'};
+    if(work+bad!==total){
+      const diff=Math.abs(total-(work+bad)),less=work+bad<total;
+      return{t:'⚠️ संख्या मेल नहीं खाती',m:'कुल संख्या <b>'+total+'</b> है, जबकि Working <b>'+work+'</b> + Not Working <b>'+bad+'</b> = <b>'+(work+bad)+'</b> है।<br><b style="color:#fca5a5">'+(less?'यह कुल संख्या से '+diff+' कम है।':'यह कुल संख्या से '+diff+' ज्यादा है।')+'</b><br>Working + Not Working का योग कुल संख्या के बराबर होना चाहिए।'};
+    }
+    const dup=getAll().find(x=>x.id!==ignoreId&&String(x.name).trim().toLowerCase()===String(name).trim().toLowerCase());
+    if(dup)return{t:'⚠️ यह सामग्री पहले से सेव है',m:'<b>'+esc(dup.name)+'</b> पहले से स्टॉक में है। नई एंट्री की जगह उसी को <b>Edit</b> करें।'};
+    return null;
+  }
+
+  /* ---------- common UI bits ---------- */
+  function strip(){return '<div class="ss-strip"><div><div class="ss-school">'+SCHOOL+'</div><span>School DISE Code : <b>'+DISE+'</b></span></div><div style="text-align:right"><span>Academic Year : <b>'+esc(year())+'</b></span><br><span>Date : <b>'+today()+'</b></span></div></div>';}
+  function hero(k,hi,en,desc,icon,dead){return '<div class="ss-hero"><div><div class="ss-kicker">'+k+'</div><h2>'+hi+' ('+en+')</h2><p>'+desc+'</p></div><div class="ss-hero-icon"><i class="fa-solid '+icon+'"></i></div></div>';}
+  function sums(rows){return rows.reduce((a,r)=>({t:a.t+r.total,w:a.w+r.working,b:a.b+r.notWorking}),{t:0,w:0,b:0});}
+
+  /* ================= ADD STOCK ================= */
+  function renderAdd(){
+    const root=$('ss-root-add');if(!root)return;
+    const all=getAll(),e=editId?all.find(x=>x.id===editId):null;
+    if(editId&&!e)editId=null;
+    const names=Array.from(new Set(COMMON.concat(all.map(x=>x.name))));
+    let rows='';
+    all.forEach((r,i)=>{rows+='<tr><td>'+(i+1)+'</td><td class="l">'+esc(r.name)+'</td><td>'+r.total+'</td><td class="ss-good">'+r.working+'</td><td class="ss-badn">'+r.notWorking+'</td><td><button class="ss-btn ss-b-edit ss-sm" onclick="ssEditAdd(\''+r.id+'\')"><i class="fa-solid fa-pen"></i> Edit</button> <button class="ss-btn ss-b-del ss-sm" onclick="ssDel(\''+r.id+'\')"><i class="fa-solid fa-trash"></i> Delete</button></td></tr>';});
+    root.innerHTML=
+      hero('ADD SCHOOL STOCK','स्टॉक जोड़ें','Add Stock','सामग्री का नाम लिखें या चुनें, कुल संख्या भरें और Working / Not Working बाँटें।','fa-boxes-stacked')+strip()+
+      '<div class="ss-card"><h3><i class="fa-solid fa-circle-plus"></i> '+(e?'स्टॉक Edit करें':'नई सामग्री जोड़ें')+'</h3>'+
+      '<div class="ss-grid">'+
+        '<div class="ss-f"><label>सामग्री का नाम (लिखें या चुनें)</label><input id="ss-name" list="ss-names" placeholder="जैसे: Bench" autocomplete="off" value="'+esc(e?e.name:'')+'"><datalist id="ss-names">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div>'+
+        '<div class="ss-f"><label>कुल संख्या (Total)</label><input id="ss-total" type="number" min="1" step="1" oninput="ssCalc()" value="'+(e?e.total:'')+'"></div>'+
+        '<div class="ss-f"><label>चालू हालत (Working)</label><input id="ss-work" type="number" min="0" step="1" oninput="ssCalc()" value="'+(e?e.working:'')+'"></div>'+
+        '<div class="ss-f"><label>खराब (Not Working)</label><input id="ss-bad" type="number" min="0" step="1" oninput="ssCalc()" value="'+(e?e.notWorking:'')+'"></div>'+
+      '</div>'+
+      '<div class="ss-chips">'+COMMON.map(n=>'<span class="ss-chip" onclick="ssPick(this.textContent)">'+esc(n)+'</span>').join('')+'</div>'+
+      '<div id="ss-check" class="ss-check">Working + Not Working = कुल संख्या होना चाहिए</div>'+
+      '<div class="ss-actions"><button class="ss-btn ss-b-save" onclick="ssSave()"><i class="fa-solid fa-floppy-disk"></i> '+(e?'Update / Save':'Save')+'</button>'+(e?'<button class="ss-btn ss-b-gray" onclick="ssCancel()"><i class="fa-solid fa-xmark"></i> Edit रद्द करें</button>':'<button class="ss-btn ss-b-gray" onclick="ssCancel()"><i class="fa-solid fa-rotate-left"></i> Clear</button>')+'</div></div>'+
+      '<div class="ss-card"><h3><i class="fa-solid fa-list-check"></i> सेव किया गया स्टॉक ('+all.length+')</h3><div class="ss-tablewrap">'+
+      (all.length?'<table class="ss-table"><thead><tr><th>#</th><th>सामग्री</th><th>कुल</th><th>Working</th><th>Not Working</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="ss-empty">अभी कोई स्टॉक सेव नहीं है।</div>')+'</div></div>';
+    ssCalc();
+  }
+  window.ssPick=function(n){const i=$('ss-name');if(i){i.value=n;i.focus();}};
+  window.ssCalc=function(){
+    const c=$('ss-check');if(!c)return;
+    const t=toInt($('ss-total').value),w=toInt($('ss-work').value),b=toInt($('ss-bad').value);
+    if(isNaN(t)||(isNaN(w)&&isNaN(b))){c.className='ss-check';c.textContent='Working + Not Working = कुल संख्या होना चाहिए';return;}
+    const s=(isNaN(w)?0:w)+(isNaN(b)?0:b);
+    if(s===t){c.className='ss-check ok';c.textContent='✅ सही: '+(isNaN(w)?0:w)+' + '+(isNaN(b)?0:b)+' = '+t;}
+    else{c.className='ss-check bad';c.textContent='❌ '+s+' ≠ '+t+' ('+(s<t?(t-s)+' कम':(s-t)+' ज्यादा')+')';}
+  };
+  window.ssSave=function(){
+    const name=$('ss-name').value.trim(),t=toInt($('ss-total').value),w=toInt($('ss-work').value),b=toInt($('ss-bad').value);
+    const er=validate(name,t,w,b,editId);if(er){popup(er.t,er.m);return;}
+    const all=getAll(),now=Date.now();
+    if(editId){const r=all.find(x=>x.id===editId);if(r){r.name=name;r.total=t;r.working=w;r.notWorking=b;r.updatedAt=now;}}
+    else all.push({id:newId(),name:name,total:t,working:w,notWorking:b,createdAt:now,updatedAt:now});
+    putAll(all);const was=!!editId;editId=null;renderAdd();toast(was?'✅ स्टॉक Update हो गया':'✅ स्टॉक Save हो गया');
+  };
+  window.ssCancel=function(){editId=null;renderAdd();};
+  window.ssEditAdd=function(id){editId=id;renderAdd();const c=$('ss-name');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.focus();}};
+  window.ssDel=function(id){
+    const r=getAll().find(x=>x.id===id);if(!r)return;
+    confirmBox('🗑️ स्टॉक डिलीट करें','<b>'+esc(r.name)+'</b> (कुल '+r.total+') का पूरा रिकॉर्ड डिलीट हो जाएगा। क्या आप निश्चित हैं?',function(){
+      putAll(getAll().filter(x=>x.id!==id));if(editId===id)editId=null;refreshVisible();toast('🗑️ डिलीट हो गया');});
+  };
+
+  /* ---------- Edit popup used by Stock List ---------- */
+  window.ssEditModal=function(id){
+    const r=getAll().find(x=>x.id===id);if(!r)return;
+    modal('<h3>✏️ स्टॉक Edit करें</h3>'+
+      '<div class="ss-f"><label>सामग्री का नाम</label><input id="ssm-name" value="'+esc(r.name)+'"></div>'+
+      '<div class="ss-f"><label>कुल संख्या</label><input id="ssm-total" type="number" min="1" step="1" value="'+r.total+'"></div>'+
+      '<div class="ss-f"><label>Working</label><input id="ssm-work" type="number" min="0" step="1" value="'+r.working+'"></div>'+
+      '<div class="ss-f"><label>Not Working</label><input id="ssm-bad" type="number" min="0" step="1" value="'+r.notWorking+'"></div>'+
+      '<div class="ss-actions"><button class="ss-btn ss-b-save" onclick="ssModalSave(\''+id+'\')"><i class="fa-solid fa-floppy-disk"></i> Save</button><button class="ss-btn ss-b-gray" onclick="ssClose()">रद्द करें</button></div>');
+  };
+  window.ssModalSave=function(id){
+    const name=$('ssm-name').value.trim(),t=toInt($('ssm-total').value),w=toInt($('ssm-work').value),b=toInt($('ssm-bad').value);
+    const er=validate(name,t,w,b,id);if(er){popup(er.t,er.m);return;}
+    const all=getAll(),r=all.find(x=>x.id===id);if(!r)return;
+    r.name=name;r.total=t;r.working=w;r.notWorking=b;r.updatedAt=Date.now();
+    putAll(all);closeModal();refreshVisible();toast('✅ स्टॉक Update हो गया');
+  };
+
+  /* ================= STOCK LIST / DEAD STOCK ================= */
+  function dataFor(kind){const a=getAll();return kind==='dead'?a.filter(x=>x.notWorking>0):a;}
+  function tableHTML(kind){
+    const rows=dataFor(kind);
+    if(!rows.length)return'<div class="ss-empty">'+(kind==='dead'?'अभी कोई Dead Stock नहीं है।':'अभी कोई स्टॉक सेव नहीं है। पहले "Add Stock" में स्टॉक जोड़ें।')+'</div>';
+    const s=sums(rows);let h='<table class="ss-table"><thead><tr><th>#</th><th>सामग्री का नाम</th>'+(kind==='dead'?'<th>Dead Stock (Not Working) संख्या</th>':'<th>कुल संख्या</th><th>Working</th><th>Not Working</th>')+'<th>Action</th></tr></thead><tbody>';
+    rows.forEach((r,i)=>{
+      const act=kind==='dead'
+        ?'<button class="ss-btn ss-b-edit ss-sm" onclick="ssDeadEdit(\''+r.id+'\')"><i class="fa-solid fa-pen"></i> Edit</button> <button class="ss-btn ss-b-del ss-sm" onclick="ssDeadDel(\''+r.id+'\')"><i class="fa-solid fa-trash"></i> Delete</button>'
+        :'<button class="ss-btn ss-b-edit ss-sm" onclick="ssEditModal(\''+r.id+'\')"><i class="fa-solid fa-pen"></i> Edit</button> <button class="ss-btn ss-b-del ss-sm" onclick="ssDel(\''+r.id+'\')"><i class="fa-solid fa-trash"></i> Delete</button>';
+      h+='<tr><td>'+(i+1)+'</td><td class="l">'+esc(r.name)+'</td>'+(kind==='dead'?'<td class="ss-badn">'+r.notWorking+'</td>':'<td>'+r.total+'</td><td class="ss-good">'+r.working+'</td><td class="ss-badn">'+r.notWorking+'</td>')+'<td>'+act+'</td></tr>';});
+    h+='</tbody><tfoot><tr><td></td><td class="l">कुल योग (Total)</td>'+(kind==='dead'?'<td>'+s.b+'</td>':'<td>'+s.t+'</td><td>'+s.w+'</td><td>'+s.b+'</td>')+'<td></td></tr></tfoot></table>';
+    return'<div class="ss-tablewrap">'+h+'</div>';
+  }
+  function renderListTab(kind){
+    const root=$(kind==='dead'?'ss-root-dead':'ss-root-list');if(!root)return;
+    const dead=kind==='dead';
+    root.className='ss-shell'+(dead?' ss-dead':'');
+    root.innerHTML=(dead
+      ?hero('DEAD STOCK REGISTER','डेड स्टॉक','Dead Stock','Add Stock में जो सामग्री Not Working दर्ज है, उसकी सूची।','fa-triangle-exclamation')
+      :hero('SCHOOL STOCK LIST','स्टॉक लिस्ट','Stock List','Add Stock में सेव किया गया पूरा स्टॉक — Edit, Delete, Print, PDF और Excel।','fa-clipboard-list'))+strip()+
+      '<div class="ss-card"><div class="ss-toolbar"><h3 style="margin:0">'+(dead?'Dead Stock सूची':'पूरी स्टॉक सूची')+'</h3><div class="ss-actions" style="margin:0">'+
+      '<button class="ss-btn ss-b-print" onclick="ssPrint(\''+kind+'\')"><i class="fa-solid fa-print"></i> Print</button>'+
+      '<button class="ss-btn ss-b-pdf" onclick="ssPdf(\''+kind+'\')"><i class="fa-solid fa-file-pdf"></i> Download PDF</button>'+
+      '<button class="ss-btn ss-b-xls" onclick="ssXls(\''+kind+'\')"><i class="fa-solid fa-file-excel"></i> Download Excel</button></div></div>'+tableHTML(kind)+'</div>';
+  }
+  window.ssDeadEdit=function(id){
+    const r=getAll().find(x=>x.id===id);if(!r)return;
+    modal('<h3>✏️ Dead Stock Edit</h3><div class="ss-msg"><b>'+esc(r.name)+'</b> — कुल संख्या: <b>'+r.total+'</b></div><div class="ss-f" style="margin-top:10px"><label>Not Working (Dead Stock) संख्या</label><input id="ssd-bad" type="number" min="0" step="1" value="'+r.notWorking+'"></div><div class="ss-msg" style="font-size:.8rem;color:#bfdbfe">Working अपने आप = कुल − Not Working हो जाएगा।</div><div class="ss-actions"><button class="ss-btn ss-b-save" onclick="ssDeadSave(\''+id+'\')"><i class="fa-solid fa-floppy-disk"></i> Save</button><button class="ss-btn ss-b-gray" onclick="ssClose()">रद्द करें</button></div>');
+  };
+  window.ssDeadSave=function(id){
+    const b=toInt($('ssd-bad').value),all=getAll(),r=all.find(x=>x.id===id);if(!r)return;
+    if(isNaN(b)||b>r.total){popup('⚠️ संख्या गलत है','Not Working संख्या 0 से <b>'+r.total+'</b> (कुल संख्या) के बीच होनी चाहिए।');return;}
+    r.notWorking=b;r.working=r.total-b;r.updatedAt=Date.now();putAll(all);closeModal();refreshVisible();toast('✅ Dead Stock Update हो गया');
+  };
+  window.ssDeadDel=function(id){
+    const r=getAll().find(x=>x.id===id);if(!r)return;
+    confirmBox('🗑️ Dead Stock डिलीट करें','<b>'+esc(r.name)+'</b> के <b>'+r.notWorking+'</b> Not Working नग Dead Stock से हटाए जाएंगे (कुल संख्या भी उतनी घट जाएगी'+(r.working===0?' और यह सामग्री स्टॉक से पूरी हट जाएगी':'')+')। क्या आप निश्चित हैं?',function(){
+      const all=getAll(),x=all.find(y=>y.id===id);if(!x)return;
+      x.total-=x.notWorking;x.notWorking=0;x.updatedAt=Date.now();
+      putAll(all.filter(y=>y.total>0));refreshVisible();toast('🗑️ Dead Stock से हटा दिया');});
+  };
+
+  /* ================= PRINT / PDF / EXCEL ================= */
+  const SHEET_CSS='.ss-sheet{width:718px;box-sizing:border-box;background:#fff;color:#000;font-family:"Segoe UI","Noto Sans Devanagari",Mangal,Arial,sans-serif;font-size:calc(13px*var(--k,1));-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  '.ss-sheet *{box-sizing:border-box}.ss-sheet .fr{border:.18em solid #1e3a8a;padding:.9em}'+
+  '.ss-sheet .hd{display:flex;align-items:center;gap:1em;border-bottom:.15em solid #1e3a8a;padding-bottom:.7em}.ss-sheet .hd img{height:4.4em;width:4.4em;object-fit:contain}'+
+  '.ss-sheet .hm{flex:1;text-align:center}.ss-sheet .sc{font-size:1.55em;font-weight:900;color:#1e3a8a;letter-spacing:.03em}.ss-sheet .ds{font-size:.95em;font-weight:800;margin-top:.25em}'+
+  '.ss-sheet .bn{margin:.8em auto;width:max-content;max-width:100%;padding:.35em 1.8em;border-radius:99em;background:#1e3a8a;color:#fff;font-weight:900;font-size:1.15em;letter-spacing:.08em}'+
+  '.ss-sheet .mt{display:flex;justify-content:space-between;font-weight:800;margin-bottom:.6em}'+
+  '.ss-sheet table{width:100%;border-collapse:collapse}.ss-sheet th,.ss-sheet td{border:.08em solid #000;padding:.38em .5em;text-align:center}'+
+  '.ss-sheet th{background:#dbeafe;font-weight:900}.ss-sheet td.l{text-align:left;font-weight:700}.ss-sheet tfoot td{background:#fef3c7;font-weight:900}'+
+  '.ss-sheet .sg{display:flex;justify-content:space-between;margin-top:3.2em;font-weight:800}.ss-sheet .sg span{border-top:.1em solid #000;padding-top:.3em;min-width:9em;text-align:center}';
+  (function(){const s=document.createElement('style');s.id='ss-sheet-css';s.textContent=SHEET_CSS;document.head.appendChild(s);})();
+
+  function sheetHTML(kind,k){
+    const rows=dataFor(kind),s=sums(rows),dead=kind==='dead';
+    const logo=(typeof logoDataURL!=='undefined'&&logoDataURL)?'<img src="'+logoDataURL+'" alt="">':'';
+    let b='<table><thead><tr><th style="width:8%">S.No</th><th>सामग्री का नाम (Name of Item)</th>'+(dead?'<th style="width:28%">Dead Stock (Not Working)</th>':'<th style="width:15%">कुल (Total)</th><th style="width:15%">Working</th><th style="width:15%">Not Working</th>')+'</tr></thead><tbody>';
+    rows.forEach((r,i)=>{b+='<tr><td>'+(i+1)+'</td><td class="l">'+esc(r.name)+'</td>'+(dead?'<td>'+r.notWorking+'</td>':'<td>'+r.total+'</td><td>'+r.working+'</td><td>'+r.notWorking+'</td>')+'</tr>';});
+    if(!rows.length)b+='<tr><td colspan="'+(dead?3:5)+'">कोई रिकॉर्ड नहीं</td></tr>';
+    b+='</tbody><tfoot><tr><td></td><td class="l">कुल योग (Total)</td>'+(dead?'<td>'+s.b+'</td>':'<td>'+s.t+'</td><td>'+s.w+'</td><td>'+s.b+'</td>')+'</tr></tfoot></table>';
+    return'<div class="ss-sheet" style="--k:'+k+'"><div class="fr"><div class="hd">'+logo+'<div class="hm"><div class="sc">'+SCHOOL+'</div><div class="ds">School DISE Code : '+DISE+'</div></div></div>'+
+      '<div class="bn">'+(dead?'DEAD STOCK LIST':'SCHOOL STOCK LIST')+'</div>'+
+      '<div class="mt"><span>Academic Year : '+esc(year())+'</span><span>Print Date : '+today()+'</span></div>'+b+
+      '<div class="sg"><span>Stock Incharge</span><span>Principal</span></div></div></div>';
+  }
+  function fitK(kind){      /* A4 एक पेज में fit: ऊँचाई ज्यादा हो तो अपने आप छोटा */
+    const host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;width:718px;visibility:hidden;pointer-events:none';document.body.appendChild(host);
+    let k=1;
+    for(let i=0;i<10;i++){host.innerHTML=sheetHTML(kind,k);const h=host.firstElementChild.getBoundingClientRect().height;if(h<=1000)break;k=Math.max(.25,k*1000/h*.97);}
+    host.remove();return k;
+  }
+  const fname=kind=>(kind==='dead'?'Dead_Stock_':'Stock_List_')+year();
+  window.ssPrint=function(kind){
+    if(!dataFor(kind).length){toast('प्रिंट के लिए कोई डेटा नहीं है',true);return;}
+    const k=fitK(kind),f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+    const d=f.contentWindow.document;d.open();
+    d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+fname(kind)+'</title><style>'+SHEET_CSS+'@page{size:A4 portrait;margin:10mm}html,body{margin:0;padding:0;background:#fff}</style></head><body>'+sheetHTML(kind,k)+'</body></html>');d.close();
+    setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(e){toast('Print नहीं खुला',true);}setTimeout(()=>f.remove(),60000);},500);
+  };
+  window.ssPdf=function(kind){
+    if(!dataFor(kind).length){toast('PDF के लिए कोई डेटा नहीं है',true);return;}
+    if(typeof html2pdf==='undefined'){toast('PDF library लोड नहीं हुई',true);return;}
+    const k=fitK(kind),w=document.createElement('div');w.style.cssText='position:fixed;left:0;top:0;width:718px;background:#fff;z-index:-1';w.innerHTML=sheetHTML(kind,k);document.body.appendChild(w);
+    html2pdf().set({margin:[10,10,10,10],filename:fname(kind)+'.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(w.firstElementChild).save().then(()=>w.remove()).catch(()=>{w.remove();toast('PDF नहीं बन पाई',true);});
+  };
+  window.ssXls=function(kind){
+    const rows=dataFor(kind);if(!rows.length){toast('Excel के लिए कोई डेटा नहीं है',true);return;}
+    if(typeof XLSX==='undefined'){toast('Excel library लोड नहीं हुई',true);return;}
+    const dead=kind==='dead',s=sums(rows);
+    const a=[[SCHOOL],['School DISE Code : '+DISE],[dead?'DEAD STOCK LIST':'SCHOOL STOCK LIST'],['Academic Year : '+year(),'','Print Date : '+today()],[]];
+    a.push(dead?['S.No','Name of Item','Dead Stock (Not Working)']:['S.No','Name of Item','Total','Working','Not Working']);
+    rows.forEach((r,i)=>a.push(dead?[i+1,r.name,r.notWorking]:[i+1,r.name,r.total,r.working,r.notWorking]));
+    a.push(dead?['','Total',s.b]:['','Total',s.t,s.w,s.b]);
+    const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=[{wch:7},{wch:36},{wch:16},{wch:12},{wch:14}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,dead?'Dead Stock':'Stock List');XLSX.writeFile(wb,fname(kind)+'.xlsx');
+  };
+
+  /* ================= TAB HOOK ================= */
+  let curTab='';
+  function refreshVisible(){
+    if(curTab==='stock-add')renderAdd();
+    else if(curTab==='stock-list')renderListTab('list');
+    else if(curTab==='stock-dead')renderListTab('dead');
+  }
+  window.stockOnTab=function(tabId){curTab=tabId;editId=null;refreshVisible();};
+  const ys=$('portal-year-selector');if(ys)ys.addEventListener('change',()=>setTimeout(refreshVisible,0));
+})();
+</script>
+
 </body>
 </html>
