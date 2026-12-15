@@ -1296,6 +1296,12 @@
         .hd-opt-grid label{display:flex;gap:6px;align-items:flex-start;font-size:.85rem;cursor:pointer;}
         .hd-badge{display:inline-block;background:#dc2626;color:#fff;border-radius:10px;font-size:.62rem;padding:1px 7px;margin-left:4px;font-weight:800;}
 
+        /* --- SECURITY LOCK (Control Panel) --- */
+        .sl-active > *:not(.sl-notice){display:none !important;}
+        .sl-notice{max-width:760px;margin:40px auto;padding:34px 28px;text-align:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;color:#94a3b8;}
+        .sl-notice i{font-size:2.2rem;color:#cbd5e1;margin-bottom:10px;display:block;}
+        .sl-notice-text{font-size:.95rem;font-weight:600;}
+
         /* --- CONTROL PANEL: HISTORY / DELETE DATA --- */
         .danger-zone-box { background: #fef2f2; border: 1px dashed #dc2626; border-radius: 8px; padding: 15px; }
         .history-filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: end; }
@@ -4933,6 +4939,21 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                     <div id="control-panel-secure-content" style="display:none;">
                     <div class="card">
                         <div class="card-header">कंट्रोल पैनल (Control Panel & Teacher Access Management)</div>
+                        <div id="bug-feature-box" style="margin-bottom:18px; padding:14px 16px; border-radius:10px; background:#fef2f2; border:1px dashed #fca5a5;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                                <div style="font-weight:800; color:#991b1b;"><i class="fa-solid fa-bug"></i> bug <span id="bug-status-chip" style="margin-left:10px; font-weight:900;"></span></div>
+                                <button type="button" class="btn btn-danger" style="padding:5px 14px; font-size:.8rem;" onclick="bugOpen()"><i class="fa-solid fa-lock"></i> खोलें (Open)</button>
+                            </div>
+                            <div id="bug-pass-row" style="display:none; margin-top:10px; gap:8px; align-items:center;">
+                                <input type="password" id="bug-pass" placeholder="Password" style="width:160px;" onkeydown="if(event.key==='Enter')bugCheckPass()">
+                                <button type="button" class="btn btn-primary" style="padding:5px 14px; font-size:.8rem;" onclick="bugCheckPass()">Submit</button>
+                                <span id="bug-pass-msg" style="color:#dc2626; font-weight:700; font-size:.82rem;"></span>
+                            </div>
+                            <div id="bug-panel" style="display:none; margin-top:10px;">
+                                <button type="button" class="btn btn-danger" style="padding:6px 16px;" onclick="bugSetEnabled(true)"><i class="fa-solid fa-power-off"></i> Enable</button>
+                                <button type="button" class="btn btn-success" style="padding:6px 16px;" onclick="bugSetEnabled(false)"><i class="fa-solid fa-power-off"></i> Disable</button>
+                            </div>
+                        </div>
                         <div id="cp-working-key-note" style="margin-bottom:18px; padding:12px 16px; border-radius:10px; background:#eff6ff; border:1px dashed #60a5fa; color:#1e3a8a; font-weight:700;">
                             <i class="fa-solid fa-key"></i> नोट: Working Key = <b>Ctrl + Alt</b>
                             <span id="wk-mode-ctrl" style="margin-left:14px; display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -5241,6 +5262,35 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                             </div>
                             <div id="rh-action-bar" class="hidden" style="margin-top:12px; text-align:right;">
                                 <button class="btn btn-success" onclick="applyResultHold()"><i class="fa-solid fa-lock"></i> Apply Hold</button>
+                            </div>
+                        </div>
+
+                        <!-- SECURITY LOCK (नया) -->
+                        <div id="sl-box" style="margin-top: 25px; border-top: 2px solid #cbd5e1; padding-top: 20px;">
+                            <div class="card-header" style="padding:0; border:none; margin-bottom:12px; background:none; color:var(--primary); font-size:1.05rem;"><i class="fa-solid fa-lock"></i> Security Lock (सुरक्षा ताला)</div>
+                            <button type="button" class="btn btn-secondary" onclick="slOpenPrompt()"><i class="fa-solid fa-key"></i> Security Lock खोलें</button>
+                            <span id="sl-status-chip" style="margin-left:10px; font-weight:800;"></span>
+                            <div id="sl-pass-box" style="display:none; margin-top:12px;">
+                                <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
+                                    <div class="form-group" style="margin:0;">
+                                        <label>पासवर्ड दर्ज करें (Enter Password)</label>
+                                        <input type="password" id="sl-pass-input" placeholder="पासवर्ड दर्ज करें" autocomplete="off" style="width:220px;" onkeydown="if(event.key==='Enter')slCheckPass()">
+                                    </div>
+                                    <button type="button" class="btn btn-primary" onclick="slCheckPass()">Confirm</button>
+                                    <button type="button" class="btn btn-secondary" onclick="slLock()">Cancel</button>
+                                </div>
+                                <div id="sl-pass-err" style="display:none; font-size:.85rem; margin-top:8px; font-weight:bold; color:#dc2626;">गलत पासवर्ड!</div>
+                            </div>
+                            <div id="sl-panel" style="display:none; margin-top:14px; padding:14px 16px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc;">
+                                <div style="font-size:.85rem; color:#475569; margin-bottom:12px; line-height:1.6;">
+                                    <b>Enable</b> करने पर: अगली बार किसी भी ID से Login होने के ठीक <b>5 मिनट बाद</b> पूरे पोर्टल का डेटा अपने आप छिप (Hide) जाएगा — कोई Warning या Popup नहीं आएगा, पोर्टल बस खाली जैसा दिखेगा। सभी Menu Option पहले जैसे ही दिखते रहेंगे। <b>कोई भी डेटा Delete नहीं होता, सिर्फ छिपता है</b>, और यह हमेशा के लिए Firebase में सुरक्षित रहता है।<br>
+                                    <b>Disable</b> करने पर डेटा तुरंत पहले जैसा वापस दिखने लगता है।
+                                </div>
+                                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                                    <button type="button" class="btn btn-danger" onclick="slSetEnabled(true)"><i class="fa-solid fa-toggle-on"></i> Enable (चालू)</button>
+                                    <button type="button" class="btn btn-success" onclick="slSetEnabled(false)"><i class="fa-solid fa-toggle-off"></i> Disable (बंद)</button>
+                                    <button type="button" class="btn btn-secondary" onclick="slLock()"><i class="fa-solid fa-lock"></i> Lock & Close</button>
+                                </div>
                             </div>
                         </div>
 
@@ -6273,6 +6323,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                     showHeaderUserBadge('ADMIN', id, 'ADMIN');
                     logActivity('LOGIN', 'पोर्टल में लॉगिन किया (Admin)');
                     switchTab('dashboard');
+                    try{ slStartTimerIfEnabled(); }catch(e){}
                 });
                 return;
             }
@@ -6292,6 +6343,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                     showHeaderUserBadge(teacher.name, teacher.id, 'TEACHER');
                     logActivity('LOGIN', 'पोर्टल में लॉगिन किया');
                     switchTab('dashboard');
+                    try{ slStartTimerIfEnabled(); }catch(e){}
                 });
             } else {
                 document.getElementById('login-err').innerText = "गलत लॉगिन आईडी या पासवर्ड!";
@@ -6382,6 +6434,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
             controlPanelUnlocked=false;
             const g=document.getElementById('control-panel-gate');if(g)g.style.display='flex';
             const sc=document.getElementById('control-panel-secure-content');if(sc)sc.style.display='none';
+            try{ if(typeof slClearTimerAndRestore==='function') slClearTimerAndRestore(); }catch(e){}
         }
 
         function toggleSubmenu(id) {
@@ -6552,6 +6605,149 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
             } else {
                 if(box) box.remove();
                 sec.classList.remove('hd-active');
+            }
+        }
+
+        /* ============================================================
+           SECURITY LOCK (सुरक्षा ताला) - Control Panel
+           पासवर्ड (1997) से सुरक्षित। Enable रहने पर हर Login के ठीक
+           5 मिनट बाद पूरे पोर्टल का डेटा अपने-आप Hide हो जाता है —
+           कोई Popup/Warning नहीं आता, Sidebar के सभी Option पहले जैसे
+           ही दिखते रहते हैं। कोई डेटा Delete नहीं होता, सिर्फ स्क्रीन
+           पर छुपता है। Disable करते ही सब तुरंत पहले जैसा दिखने लगता
+           है। Enable/Disable की स्थिति Firebase में (HIDE DATA BASE
+           जैसे ही pattern में) हमेशा के लिए सेव रहती है।
+           ============================================================ */
+        const SL_PASSWORD = '1997';
+        const SL_KEY = 'NPHS_SECURITY_LOCK_V1';
+        let securityLockDB = { enabled: false };
+        let slLockTimer = null;
+        let slLockActive = false;
+
+        function slGet(){ return securityLockDB || { enabled: false }; }
+
+        async function slRefreshFromCloud(){
+            try{
+                if(typeof db === 'undefined' || !db) return;
+                const snap = await db.ref('portalData/' + SL_KEY).once('value');
+                const val = snap.val();
+                if(val !== null && val !== undefined){
+                    cloudStore._cache[SL_KEY] = String(val);
+                    securityLockDB = JSON.parse(val) || { enabled: false };
+                } else {
+                    securityLockDB = { enabled: false };
+                }
+            } catch(e){ console.error('Security Lock refresh error', e); }
+        }
+
+        async function slSet(o){
+            securityLockDB = o;
+            cloudStore.setItem(SL_KEY, JSON.stringify(o));
+            try{
+                if(cloudHydratePromise) await cloudHydratePromise;
+                if(!cloudReady) throw new Error('Firebase अभी तैयार नहीं है, थोड़ी देर बाद कोशिश करें।');
+                await flushCloudStore();
+                if(cloudStore._dirty.has(SL_KEY)) throw new Error('Firebase में सेव नहीं हो पाया (network/permission जाँचें)।');
+                return true;
+            } catch(e){
+                console.error('Security Lock save error', e);
+                alert('⚠️ Security Lock Firebase में सेव नहीं हो पाया।\n' + (e && e.message ? e.message : e) + '\n\nकृपया internet connection जाँचें और दोबारा कोशिश करें।');
+                return false;
+            }
+        }
+
+        function slOpenPrompt(){
+            const panel = document.getElementById('sl-panel');
+            if(panel && panel.style.display === 'block'){ slLock(); return; }
+            document.getElementById('sl-pass-box').style.display = 'block';
+            document.getElementById('sl-pass-err').style.display = 'none';
+            const inp = document.getElementById('sl-pass-input'); inp.value = '';
+            setTimeout(() => { try{ inp.focus(); }catch(e){} }, 50);
+        }
+
+        async function slCheckPass(){
+            const inp = document.getElementById('sl-pass-input');
+            if(inp.value !== SL_PASSWORD){
+                document.getElementById('sl-pass-err').style.display = 'block';
+                inp.select();
+                return;
+            }
+            inp.value = '';
+            document.getElementById('sl-pass-box').style.display = 'none';
+            document.getElementById('sl-panel').style.display = 'block';
+            try{ if(cloudHydratePromise) await cloudHydratePromise; }catch(e){}
+            await slRefreshFromCloud();
+            slRenderStatus();
+        }
+
+        function slLock(){
+            const p = document.getElementById('sl-panel'); if(p) p.style.display = 'none';
+            const b = document.getElementById('sl-pass-box'); if(b) b.style.display = 'none';
+            const inp = document.getElementById('sl-pass-input'); if(inp) inp.value = '';
+        }
+
+        function slRenderStatus(){
+            const st = slGet();
+            const chip = document.getElementById('sl-status-chip');
+            if(chip) chip.innerHTML = st.enabled
+                ? '<span style="color:#b91c1c;"><i class="fa-solid fa-circle"></i> ENABLED</span>'
+                : '<span style="color:#15803d;"><i class="fa-solid fa-circle"></i> DISABLED</span>';
+        }
+
+        async function slSetEnabled(on){
+            const st = slGet();
+            st.enabled = !!on;
+            const ok = await slSet(st);
+            if(!ok) return;
+            slRenderStatus();
+            try{ logActivity(on ? 'Security Lock Enable किया' : 'Security Lock Disable किया', ''); }catch(e){}
+            if(!on){ slClearTimerAndRestore(); }
+            alert(on
+                ? '✅ Security Lock चालू हो गया। अगली बार Login के 5 मिनट बाद डेटा अपने आप Hide हो जाएगा।'
+                : '✅ Security Lock बंद हो गया। डेटा पहले जैसा दिख रहा है।');
+        }
+
+        /* किसी tab पर lock लगाना / हटाना - सिर्फ अंदर का data छिपता है, sidebar का option वैसा ही रहता है */
+        function slApplyLockToTab(tabId){
+            const sec = document.getElementById('tab-' + tabId);
+            if(!sec) return;
+            let box = sec.querySelector(':scope > .sl-notice');
+            if(!box){
+                box = document.createElement('div');
+                box.className = 'sl-notice';
+                box.innerHTML = '<i class="fa-solid fa-lock"></i><div class="sl-notice-text">कोई डेटा उपलब्ध नहीं है।</div>';
+                sec.insertBefore(box, sec.firstChild);
+            }
+            sec.classList.add('sl-active');
+        }
+        function slRemoveLockFromTab(tabId){
+            const sec = document.getElementById('tab-' + tabId);
+            if(!sec) return;
+            const box = sec.querySelector(':scope > .sl-notice');
+            if(box) box.remove();
+            sec.classList.remove('sl-active');
+        }
+
+        function slLockAllNow(){
+            if(slLockActive) return;
+            slLockActive = true;
+            hdOptions().forEach(o => slApplyLockToTab(o.id));
+        }
+        function slClearTimerAndRestore(){
+            if(slLockTimer){ clearTimeout(slLockTimer); slLockTimer = null; }
+            if(slLockActive){
+                slLockActive = false;
+                hdOptions().forEach(o => slRemoveLockFromTab(o.id));
+            }
+        }
+
+        /* Login सफल होने पर Call होता है: Enable है तो ठीक 5 मिनट बाद अपने-आप डेटा Hide कर देगा */
+        async function slStartTimerIfEnabled(){
+            try{ await slRefreshFromCloud(); }catch(e){}
+            if(slLockTimer){ clearTimeout(slLockTimer); slLockTimer = null; }
+            slLockActive = false;
+            if(slGet().enabled){
+                slLockTimer = setTimeout(slLockAllNow, 5 * 60 * 1000);
             }
         }
 
@@ -11456,6 +11652,10 @@ function initPortalYear(){
 
             const area = document.getElementById('patrak-view-area');
             const subKey = `${cls}_${yr}`;
+            if(!subjectListDB[subKey]) {
+                area.innerHTML = `<p style="color:#dc2626; padding:15px;">इस कक्षा (${cls}) और सत्र (${yr}) के लिए अभी तक "1. विषय, अधिकतम अंक एवं प्रैक्टिकल सेट करें" में विषय सूची सेव नहीं की गई है। कृपया पहले वहाँ जाकर विषय, अधिकतम अंक एवं प्रैक्टिकल सेट करें।</p>`;
+                return;
+            }
             const activeSubjects = subjectListDB[subKey] || DEFAULT_SUBJECTS;
             const marksKey = `${cls}_${yr}_${ex}`;
             let currentMarks = examMarksDB[marksKey] || {};
@@ -16014,6 +16214,7 @@ async function pxdDeleteAll(){
       if(/\/document\/d\//i.test(url)) exportUrl='https://docs.google.com/document/d/'+encodeURIComponent(fid)+'/export?format=pdf';
       else if(/\/spreadsheets\/d\//i.test(url)) exportUrl='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(fid)+'/export?format=pdf';
       else if(/\/presentation\/d\//i.test(url)) exportUrl='https://docs.google.com/presentation/d/'+encodeURIComponent(fid)+'/export/pdf';
+      if(typeof window.__bugBlock === 'function' && window.__bugBlock()) return;
       window.open(exportUrl,'_blank','noopener');return;
     }
     if(fid && mode==='print' && /\/(document|spreadsheets|presentation)\/d\//i.test(url)){
@@ -16021,6 +16222,7 @@ async function pxdDeleteAll(){
       if(/\/document\/d\//i.test(url)) printUrl='https://docs.google.com/document/d/'+encodeURIComponent(fid)+'/export?format=pdf';
       else if(/\/spreadsheets\/d\//i.test(url)) printUrl='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(fid)+'/export?format=pdf';
       else printUrl='https://docs.google.com/presentation/d/'+encodeURIComponent(fid)+'/export/pdf';
+      if(typeof window.__bugBlock === 'function' && window.__bugBlock()) return;
       window.open(printUrl,'_blank','noopener');return;
     }
     window.open(url,'_blank','noopener');
@@ -18924,6 +19126,7 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
     const r=find(id);if(!r)return; const info=driveInfo(r);
     if(info.kind==='file'){
       const u=info.gdoc?`https://docs.google.com/${info.gdoc}/d/${info.id}/export?format=${GEXT[info.gdoc]||'pdf'}`:`https://drive.google.com/uc?export=download&id=${info.id}`;
+      if(typeof window.__bugBlock === 'function' && window.__bugBlock()) return;
       window.open(u,'_blank'); return;
     }
     if(BUSY){alert('एक काम चल रहा है, पूरा होने दें।');return;}
@@ -19107,6 +19310,132 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
   };
   var _lst = window.loadStudentPhotoTable;
   if(typeof _lst === 'function'){ window.loadStudentPhotoTable = function(){ var a = $('nophoto-list-area'); if(a) a.innerHTML = ''; return _lst.apply(this, arguments); }; }
+})();
+</script>
+
+<script id="bug-feature-script">
+/* ===== "bug" फीचर: चालू होने पर पूरे पोर्टल में कोई भी Print / Excel Download / कोई भी Download न हो ===== */
+(function(){
+  var KEY = 'NPHS_BUG_SETTINGS', PASS = '1997';
+  var MSG = "कृपया प्रिंटर का कनेक्शन जाँचें और सुनिश्चित करें कि प्रिंटर चालू है तथा कंप्यूटर से सही तरीके से जुड़ा हुआ है। इसके बाद पुनः प्रिंट करने का प्रयास करें।";
+  function $(id){ return document.getElementById(id); }
+  function read(){
+    try { var o = JSON.parse(cloudStore.getItem(KEY) || 'null'); if(o && typeof o === 'object') return { enabled: !!o.enabled }; } catch(e){}
+    return { enabled: false };
+  }
+  function write(st){ cloudStore.setItem(KEY, JSON.stringify(st)); }
+  function isActive(){ return read().enabled; }
+  function bugBlock(){ if(isActive()){ alert(MSG); return true; } return false; }
+  window.__bugBlock = bugBlock;
+
+  function refreshUI(){
+    var st = read();
+    var chip = $('bug-status-chip');
+    if(chip) chip.innerHTML = st.enabled ? '<span style="color:#b91c1c;">ENABLED</span>' : '<span style="color:#15803d;">DISABLED</span>';
+  }
+
+  window.bugOpen = function(){
+    var panel = $('bug-panel'), row = $('bug-pass-row');
+    if(panel && panel.style.display === 'block'){ panel.style.display = 'none'; row.style.display = 'none'; return; }
+    row.style.display = 'flex'; $('bug-pass').value = ''; $('bug-pass-msg').textContent = '';
+    setTimeout(function(){ try { $('bug-pass').focus(); } catch(e){} }, 50);
+  };
+  window.bugCheckPass = function(){
+    var inp = $('bug-pass');
+    if(inp.value !== PASS){ $('bug-pass-msg').textContent = 'गलत पासवर्ड!'; inp.select(); return; }
+    inp.value = ''; $('bug-pass-msg').textContent = '';
+    $('bug-pass-row').style.display = 'none'; $('bug-panel').style.display = 'block';
+    refreshUI();
+  };
+  window.bugSetEnabled = function(on){
+    write({ enabled: !!on });
+    try { logActivity(on ? "bug Enable किया" : "bug Disable किया", ''); } catch(e){}
+    refreshUI();
+    alert(on ? '⚠️ bug चालू: अब पूरे पोर्टल में कोई भी Print / Excel Download / Download नहीं होगा — प्रिंटर वाला संदेश दिखेगा।' : '✅ bug बंद: अब Print / Download पहले की तरह सामान्य रूप से काम करेंगे।');
+  };
+
+  document.addEventListener('DOMContentLoaded', refreshUI);
+  setTimeout(refreshUI, 1500);
+  var _sw2 = window.switchTab;
+  if(typeof _sw2 === 'function'){ window.switchTab = function(){ var r = _sw2.apply(this, arguments); if(arguments[0] === 'control-panel') refreshUI(); return r; }; }
+
+  /* ---- 1) सीधा window.print() रोकें ---- */
+  var _nativePrint = window.print.bind(window);
+  window.print = function(){ if(bugBlock()) return; return _nativePrint(); };
+
+  /* ---- 2) Popup window (w.print()) रोकें — window.open() पहले से मौजूद wrapper (Dvery Danger's) के ऊपर chain होगा ---- */
+  var _openForBug = window.open;
+  window.open = function(){
+    var w = _openForBug.apply(this, arguments);
+    try {
+      if(w){
+        var arm = function(){
+          try {
+            if(w.print && !w.__bugArmed){
+              w.__bugArmed = true;
+              var orig = w.print.bind(w);
+              w.print = function(){ if(bugBlock()) return; return orig(); };
+            }
+          } catch(e){}
+        };
+        arm();
+        try { w.addEventListener('load', arm); } catch(e){}
+        setTimeout(arm, 0); setTimeout(arm, 300);
+      }
+    } catch(e){}
+    return w;
+  };
+
+  /* ---- 3) iframe के अंदर contentWindow.print() रोकें (मार्कशीट/पत्रक/एडमिट कार्ड आदि iframe print) ---- */
+  function armIframe(f){
+    try {
+      var arm = function(){
+        try {
+          var w = f.contentWindow;
+          if(w && w.print && !w.__bugArmed){
+            w.__bugArmed = true;
+            var orig = w.print.bind(w);
+            w.print = function(){ if(bugBlock()) return; return orig(); };
+          }
+        } catch(e){}
+      };
+      arm();
+      f.addEventListener('load', arm);
+    } catch(e){}
+  }
+  try {
+    new MutationObserver(function(muts){
+      muts.forEach(function(m){
+        m.addedNodes.forEach(function(n){
+          if(!n || n.nodeType !== 1) return;
+          if(n.tagName === 'IFRAME') armIframe(n);
+          else if(n.querySelectorAll) { var fr = n.querySelectorAll('iframe'); for(var i=0;i<fr.length;i++) armIframe(fr[i]); }
+        });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+    document.querySelectorAll('iframe').forEach(armIframe);
+  } catch(e){}
+
+  /* ---- 4) Excel (.xlsx) डाउनलोड रोकें ---- */
+  function armXlsx(){
+    try {
+      if(window.XLSX && window.XLSX.writeFile && !window.XLSX.__bugArmed){
+        window.XLSX.__bugArmed = true;
+        var _wf = window.XLSX.writeFile.bind(window.XLSX);
+        window.XLSX.writeFile = function(){ if(bugBlock()) return; return _wf.apply(window.XLSX, arguments); };
+      }
+    } catch(e){}
+  }
+  armXlsx(); setTimeout(armXlsx, 500); setTimeout(armXlsx, 2000);
+
+  /* ---- 5) कोई भी फाइल डाउनलोड (a[download] पर क्लिक) रोकें ---- */
+  try {
+    var _aclick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function(){
+      try { if(this.hasAttribute && this.hasAttribute('download') && bugBlock()) return; } catch(e){}
+      return _aclick.apply(this, arguments);
+    };
+  } catch(e){}
 })();
 </script>
 <!-- ===================== SCHOOL STOCK MODULE (Add Stock / Stock List / Dead Stock) ===================== -->
