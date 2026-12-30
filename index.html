@@ -2117,6 +2117,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                 <div id="tc-sub-menu" class="submenu">
                     <div class="menu-item" data-perm="generate-tc" onclick="switchTab('generate-tc')">1. स्थानांतरण प्रमाण पत्र बनाएं</div>
                     <div class="menu-item" data-perm="tc-list" onclick="switchTab('tc-list')">2. सेव्ड TC सूची एवं प्रिंट</div>
+                    <div class="menu-item" data-perm="tc-format" onclick="switchTab('tc-format')">3. TC FORMATE</div>
                 </div>
 
                 <!-- PROMOTE STUDENT -->
@@ -19396,5 +19397,97 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
 })();
 </script>
 
+<script>
+/* ===== TC FORMATE (नया sub option) ===== */
+(function(){
+  const KEY='nphsTcFormatV1';
+  const DEF={paper:'',orient:'',font:'',scale:100,useLbl:false,lbl:'#1e3a8a',useVal:false,val:'#000000',wm:'',wmSize:45,wmOp:12,apaarLine:true};
+  const PAPER={A4:[210,297],Legal:[215.9,355.6],Letter:[215.9,279.4],A5:[148,210]};
+  const load=()=>{try{return Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){return Object.assign({},DEF);}};
+  let cfg=load(), wm=cfg.wm;
+  const $=id=>document.getElementById(id);
+  const imp=(el,p,v)=>el.style.setProperty(p,v,'important');
+
+  const sec=document.createElement('section');
+  sec.id='tab-tc-format'; sec.className='tab-content hidden';
+  const row=(t,c)=>`<div class="form-group"><label>${t}</label>${c}</div>`;
+  const sel=(id,o)=>`<select id="${id}">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select>`;
+  sec.innerHTML=`<div class="card"><div class="card-header">TC FORMATE</div>
+  <fieldset id="tcf-set" style="border:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+  ${row('TC का Paper Size',sel('tcf-paper',[['','पहले जैसा'],['A4','A4'],['Legal','Legal'],['Letter','Letter'],['A5','A5']]))}
+  ${row('Page दिशा',sel('tcf-orient',[['','पहले जैसा'],['portrait','Portrait (खड़ा)'],['landscape','Landscape (आड़ा)']]))}
+  ${row('Font',sel('tcf-font',[['','जैसा screen पर दिखता है'],...['Segoe UI','Arial','Times New Roman','Georgia','Verdana','Calibri','Cambria','Courier New','Nirmala UI'].map(f=>[f,f])]))}
+  ${row('अक्षर का Size: <b id="tcf-scale-o"></b>%','<input type="range" id="tcf-scale" min="70" max="140">')}
+  ${row('<input type="checkbox" id="tcf-useLbl"> Heading का colour बदलें','<input type="color" id="tcf-lbl">')}
+  ${row('<input type="checkbox" id="tcf-useVal"> लिखी जानकारी का colour बदलें','<input type="color" id="tcf-val">')}
+  ${row('Watermark upload','<input type="file" id="tcf-file" accept="image/*"><button type="button" class="btn btn-warning" id="tcf-wmdel">Watermark हटाएँ</button><img id="tcf-thumb" style="max-height:80px;max-width:100%">')}
+  ${row('Watermark Size: <b id="tcf-wmSize-o"></b>%','<input type="range" id="tcf-wmSize" min="10" max="100">')}
+  ${row('Watermark Opacity: <b id="tcf-wmOp-o"></b>%','<input type="range" id="tcf-wmOp" min="2" max="100">')}
+  ${row('जानकारी के नीचे वाली line (सभी)','<label><input type="checkbox" id="tcf-apaarLine"> line दिखाएँ</label>')}
+  </fieldset>
+  <div style="margin-top:15px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">
+  <button class="btn btn-warning" id="tcf-edit">Edit</button><button class="btn btn-success" id="tcf-save">Save</button>
+  <button class="btn btn-primary" id="tcf-def">पहले जैसा Format भरें</button></div></div>`;
+  $('tab-generate-tc').parentNode.appendChild(sec);
+
+  const keys=['paper','orient','font','scale','useLbl','lbl','useVal','val','wmSize','wmOp','apaarLine'];
+  const labels=()=>{['scale','wmSize','wmOp'].forEach(k=>$('tcf-'+k+'-o').textContent=$('tcf-'+k).value);
+    $('tcf-thumb').src=wm||''; $('tcf-thumb').style.display=wm?'block':'none';};
+  const fill=c=>{keys.forEach(k=>{const e=$('tcf-'+k); if(e.type==='checkbox') e.checked=c[k]; else e.value=c[k];}); wm=c.wm; labels();};
+  const lock=v=>{$('tcf-set').disabled=v; $('tcf-save').disabled=v; $('tcf-def').disabled=v; $('tcf-edit').disabled=!v;};
+  fill(cfg); lock(!!localStorage.getItem(KEY));
+  sec.addEventListener('input',labels);
+  $('tcf-edit').onclick=()=>lock(false);
+  $('tcf-def').onclick=()=>fill(DEF);
+  $('tcf-wmdel').onclick=()=>{wm=''; $('tcf-file').value=''; labels();};
+  $('tcf-file').onchange=e=>{const f=e.target.files[0]; if(!f) return; const img=new Image();
+    img.onload=()=>{const s=Math.min(1,900/Math.max(img.width,img.height)), c=document.createElement('canvas');
+      c.width=img.width*s; c.height=img.height*s; c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      wm=c.toDataURL('image/png'); URL.revokeObjectURL(img.src); labels();};
+    img.src=URL.createObjectURL(f);};
+  $('tcf-save').onclick=()=>{const n={wm};
+    keys.forEach(k=>{const e=$('tcf-'+k); n[k]=e.type==='checkbox'?e.checked:(e.type==='range'?+e.value:e.value);});
+    try{localStorage.setItem(KEY,JSON.stringify(n));}catch(err){alert('Save नहीं हुआ, छोटी watermark image चुनें।');return;}
+    cfg=n; lock(true);
+    if(document.querySelector('#tc-preview-area .tc-page-wrapper')) renderTCCertificate();
+    if(document.querySelector('#tcn-preview-area .tcn-page-wrapper')) renderTCNewCertificate();
+    alert('TC Format save हो गया।');};
+
+  function apply(area){
+    const page=document.querySelector(area+' .tc-page-wrapper, '+area+' .tcn-page-wrapper'); if(!page) return;
+    const all=[page,...page.querySelectorAll('*')];
+    if(cfg.scale!=100){const s=all.map(e=>parseFloat(getComputedStyle(e).fontSize)); all.forEach((e,i)=>{if(s[i]) imp(e,'font-size',(s[i]*cfg.scale/100)+'px');});}
+    if(cfg.font) all.forEach(e=>imp(e,'font-family',`'${cfg.font}', sans-serif`));
+    const paint=(q,c)=>page.querySelectorAll(q).forEach(e=>imp(e,'color',c));
+    if(cfg.useLbl) paint('.lbl,.sep,.tcn-lbl,.tc-topnums b,.tcn-topnums b',cfg.lbl);
+    if(cfg.useVal) paint('.val,.tcn-val,.tcn-val-strong,.tc-topnums div,.tcn-red,.tc-certify-text,.tc-certify-text *',cfg.val);
+    if(!cfg.apaarLine) page.querySelectorAll('.tc-field-item,.tc-field-item *,.tcn-field-item,.tcn-field-item *,.tcn-name-row,.tcn-name-row *,.tcn-reason-row *,.tc-topnums *,.tcn-topnums *,.tc-certify-text *').forEach(e=>{imp(e,'border-bottom','none');imp(e,'text-decoration','none');});
+    if(cfg.wm){const i=document.createElement('img'); i.src=cfg.wm; i.alt='';
+      i.style.cssText=`position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${cfg.wmSize}%;height:${cfg.wmSize}%;object-fit:contain;opacity:${cfg.wmOp/100};z-index:20;pointer-events:none;border:0;border-radius:0;background:none`;
+      if(getComputedStyle(page).position==='static') page.style.position='relative';
+      page.appendChild(i);}
+  }
+  function hookRender(name,area){const o=window[name]; window[name]=function(){const r=o.apply(this,arguments); apply(area); return r;};}
+  function hookPrint(name,area,defOrient){const o=window[name]; window[name]=function(){
+    const page=document.querySelector(area+' .tc-page-wrapper, '+area+' .tcn-page-wrapper');
+    if(!page) return o.apply(this,arguments);
+    /* screen वाला font print में भी वही रहे */
+    [page,...page.querySelectorAll('*')].map(e=>{const s=getComputedStyle(e); return [e,[s.fontFamily,s.fontWeight,s.fontStyle,s.letterSpacing]];})
+      .forEach(([e,v])=>['font-family','font-weight','font-style','letter-spacing'].forEach((p,i)=>imp(e,p,v[i])));
+    let extra=[...document.querySelectorAll('link[rel="stylesheet"][href*="font"]')].map(l=>l.outerHTML).join('');
+    if(cfg.paper||cfg.orient){
+      const orient=cfg.orient||defOrient, land=orient==='landscape';
+      let [w,h]=PAPER[cfg.paper||'A4']; if(land)[w,h]=[h,w];
+      const [bw,bh]=defOrient==='landscape'?[297,210]:[210,297], z=Math.min(w/bw,h/bh);
+      extra+=`<style>@page{size:${w}mm ${h}mm;margin:0}html body .tc-page-wrapper,html body .tcn-page-wrapper{width:${w/z}mm!important;height:${h/z-.5}mm!important;min-height:0!important;zoom:${z}}</style>`;
+    }
+    const open=window.open;
+    window.open=function(){const win=open.apply(window,arguments); if(win){const wr=win.document.write.bind(win.document); win.document.write=t=>wr(t.replace('</head>',()=>extra+'</head>'));} return win;};
+    try{return o.apply(this,arguments);}finally{window.open=open;}
+  };}
+  hookRender('renderTCCertificate','#tc-preview-area'); hookRender('renderTCNewCertificate','#tcn-preview-area');
+  hookPrint('printTCLandscape','#tc-preview-area','landscape'); hookPrint('printTCNewPortrait','#tcn-preview-area','portrait');
+})();
+</script>
 </body>
 </html>
