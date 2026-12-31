@@ -2286,6 +2286,17 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                 </div>
 
 
+                <!-- 5वी और 8वी MARKSHEET MENU -->
+                <div class="menu-item" data-perm="ms58-sub" onclick="toggleSubmenu('ms58-sub')">
+                    <i class="fa-solid fa-award"></i>
+                    <span>9. मार्कशीट 5वी और 8वी</span>
+                    <i class="fa-solid fa-chevron-down" style="margin-left:auto; font-size:0.7rem;"></i>
+                </div>
+                <div id="ms58-sub" class="submenu">
+                    <div class="menu-item" data-perm="ms58-format" onclick="switchTab('ms58-format')">1. Marksheet Format</div>
+                    <div class="menu-item" data-perm="ms58-create" onclick="switchTab('ms58-create')">2. Create Marksheet</div>
+                </div>
+
                 <!-- NEW MAIN MENU OPTION: प्रिंसिपल हस्ताक्षर (Principal / Headmaster Signature) -->
                 <div class="menu-item" data-perm="sig-principal" onclick="toggleSubmenu('sig-sub-menu')">
                     <i class="fa-solid fa-signature"></i>
@@ -4928,6 +4939,10 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                     </div>
                 </section>
 
+                <!-- 5वी और 8वी MARKSHEET -->
+                <section id="tab-ms58-format" class="tab-content hidden"><div id="ms58-format-root"></div></section>
+                <section id="tab-ms58-create" class="tab-content hidden"><div id="ms58-create-root"></div></section>
+
                 <!-- CONTROL PANEL & WATERMARK UPLOAD -->
                 <section id="tab-control-panel" class="tab-content hidden">
                     <div id="control-panel-gate" class="control-panel-gate"><div class="control-panel-gate-card"><div class="control-panel-lock-icon"><i class="fa-solid fa-shield-halved"></i></div><div class="control-panel-kicker">ADMIN SECURITY</div><h2>कंट्रोल पैनल खोलने के लिए पासवर्ड</h2><p>सही पासवर्ड के बिना Control Panel नहीं खुलेगा।</p><div class="control-panel-pass-row"><input type="password" id="control-panel-pass" placeholder="Enter Password" autocomplete="off" onkeydown="if(event.key==='Enter') unlockControlPanel()"><button class="btn btn-primary" onclick="unlockControlPanel()"><i class="fa-solid fa-unlock-keyhole"></i> Unlock</button></div><div id="control-panel-pass-error" class="control-panel-pass-error"></div></div></div>
@@ -5016,6 +5031,9 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
                                     <label><input type="checkbox" class="tch-perm-chk" value="ms9-sub" checked> कक्षा नवमी मार्कशीट</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="ms9-format"> Class 9 Marksheet Format</label>
                                     <label><input type="checkbox" class="tch-perm-chk" value="ms9-create" checked> Class 9 Create Marksheet</label>
+                                    <label><input type="checkbox" class="tch-perm-chk" value="ms58-sub"> मार्कशीट 5वी और 8वी</label>
+                                    <label><input type="checkbox" class="tch-perm-chk" value="ms58-format"> 5वी/8वी Marksheet Format</label>
+                                    <label><input type="checkbox" class="tch-perm-chk" value="ms58-create"> 5वी/8वी Create Marksheet</label>
                                 </div>
 
                                 
@@ -5879,7 +5897,7 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
             try {
                 setCloudSyncStatus('syncing');
                 const updates = {};
-                keys.forEach(key => { updates['portalData/' + key] = cloudStore._cache[key]; });
+                keys.forEach(key => { updates['portalData/' + key] = cloudStore._cache[key] === undefined ? null : cloudStore._cache[key]; /* हटाई गई key = null */ });
                 if(typeof liveAddPings === 'function') liveAddPings(updates, keys);
                 await db.ref().update(updates);
                 keys.forEach(k => cloudStore._dirty.delete(k));
@@ -6580,6 +6598,8 @@ body.ac-admit-bw .admit-a6 .ac-note-box{background:#fff!important;color:#000!imp
             if(tabId === 'correction-marksheet') loadMarksheetConfigForm();
             if(tabId === 'ms9-format') ms9InitFormat();
             if(tabId === 'ms9-create') ms9InitCreate();
+            if(tabId === 'ms58-format') ms58InitFormat();
+            if(tabId === 'ms58-create') ms58InitCreate();
             if(tabId === 'create-subject') loadClassSubjectForm();
             if(tabId === 'exam-timetable') renderSavedTimeTableList();
             if(tabId === 'tc-list') renderTCListTable();
@@ -19487,6 +19507,461 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
   };}
   hookRender('renderTCCertificate','#tc-preview-area'); hookRender('renderTCNewCertificate','#tcn-preview-area');
   hookPrint('printTCLandscape','#tc-preview-area','landscape'); hookPrint('printTCNewPortrait','#tcn-preview-area','portrait');
+})();
+</script>
+<style id="ms58-style">
+/* ===== मार्कशीट 5वी और 8वी (MS58) - sheet ===== */
+.ms58-sheet{width:210mm;height:296.8mm;position:relative;overflow:hidden;color:#111;font-family:Arial,'Noto Sans Devanagari',sans-serif;line-height:1.25;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ms58-sheet *{box-sizing:border-box;margin:0;padding:0;text-transform:none;letter-spacing:normal}
+.ms58-sheet .brd{position:absolute;left:0;top:0;width:100%;height:100%}
+.ms58-sheet .wm{position:absolute;left:50%;top:50%;object-fit:contain;pointer-events:none}
+.ms58-body{position:absolute;display:flex;flex-direction:column;gap:3.2mm;transform-origin:top center}
+.ms58-head{position:relative;text-align:center;min-height:26mm}
+.ms58-head .lg{position:absolute;object-fit:contain}
+.ms58-title{text-align:center}
+.ms58-sheet table{width:100%;border-collapse:collapse;table-layout:fixed;background:transparent;box-shadow:none;border-radius:0;min-width:0}
+.ms58-sheet th,.ms58-sheet td{border:.3mm solid #444;padding:1.1mm 1.4mm;font-size:9pt;color:#111;background:transparent;text-align:center;vertical-align:middle;line-height:1.2;white-space:normal;overflow-wrap:anywhere;position:static;font-weight:400}
+.ms58-sheet th{background:var(--th);color:var(--tht);font-weight:700;font-size:8.5pt;padding:1.1mm .4mm;overflow-wrap:normal}
+.ms58-sheet td.l,.ms58-sheet th.l{text-align:left}
+.ms58-sheet tr.tot td{font-weight:800;background:rgba(214,170,70,.22)}
+.ms58-info td{font-size:10pt;text-align:left}
+.ms58-info td.ph{text-align:center;font-size:8pt;padding:1mm}
+.ms58-info td.ph img{width:27mm;height:33mm;object-fit:cover;display:block;margin:0 auto 1mm}
+.ms58-three{display:grid;grid-template-columns:1fr 1.1fr 1.15fr;gap:2.5mm;align-items:start}
+.ms58-three th,.ms58-three td{font-size:7.8pt;padding:.9mm 1mm}
+.ms58-res td{font-size:9.5pt;font-weight:700}
+.ms58-sign{display:flex;justify-content:space-between;margin-top:auto;padding:13mm 4mm 0}
+.ms58-sign div{border-top:.3mm solid #222;width:48mm;text-align:center;font-size:9.5pt;font-weight:700;padding-top:1mm}
+.ms58-date{text-align:center;font-size:8.5pt}
+/* ===== MS58 - cinematic screen UI ===== */
+.ms58-stage{background:radial-gradient(1200px 500px at 15% -10%,#2b2f77 0,transparent 60%),radial-gradient(900px 500px at 100% 0,#5a1a3c 0,transparent 55%),#0b1026;border-radius:18px;padding:18px;color:#eef1ff}
+.ms58-hero{position:relative;overflow:hidden;border:1px solid rgba(255,214,120,.45);border-radius:14px;padding:16px 20px;margin-bottom:14px;background:linear-gradient(100deg,#141a3d,#2a1740)}
+.ms58-hero h2{margin:0;font-size:1.35rem;color:#ffe3a1}
+.ms58-hero p{margin:4px 0 0;font-size:.85rem;color:#c8cdf0}
+.ms58-hero:after{content:'';position:absolute;top:0;bottom:0;width:90px;left:-120px;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);animation:ms58sweep 6s ease-in-out infinite}
+@keyframes ms58sweep{0%,55%{left:-120px}100%{left:120%}}
+@media(prefers-reduced-motion:reduce){.ms58-hero:after{display:none}}
+.ms58-box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px;margin-bottom:12px}
+.ms58-box h4{margin:0 0 8px;color:#ffd978}
+.ms58-stage fieldset{border:0;padding:0;margin:0;min-width:0}
+.ms58-stage fieldset:disabled{opacity:.6}
+.ms58-stage label{display:block;font-size:.78rem;font-weight:700;color:#cfd5ff;margin:6px 0 3px}
+.ms58-stage input:not([type=range]):not([type=color]):not([type=checkbox]):not([type=radio]),.ms58-stage select,.ms58-stage textarea{width:100%;background:#fff;color:#111;border:1px solid #8b93c9;border-radius:7px;padding:6px 8px;font-size:.85rem}
+.ms58-stage input[type=color]{width:44px;height:32px;border:0;background:none;padding:0;cursor:pointer}
+.ms58-stage input[type=range]{width:100%;accent-color:#ffc94d}
+.ms58-btn{border:0;border-radius:9px;padding:9px 16px;font-weight:800;cursor:pointer;color:#241600;background:linear-gradient(180deg,#ffe29a,#e9a93a);box-shadow:0 4px 14px rgba(233,169,58,.3)}
+.ms58-btn.alt{background:rgba(255,255,255,.12);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.3)}
+.ms58-btn.go{background:linear-gradient(180deg,#86efac,#16a34a);color:#052e14}
+.ms58-btn.red{background:#b91c1c;color:#fff;box-shadow:none;padding:5px 10px}
+.ms58-btn:disabled{opacity:.45;cursor:not-allowed}
+.ms58-btn:focus-visible,.ms58-bd:focus-visible,.ms58-chip:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
+.ms58-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.ms58-row>div{flex:1;min-width:130px}
+.ms58-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:1100px){.ms58-grid{grid-template-columns:minmax(0,1fr)}}
+.ms58-sticky{position:sticky;top:10px}
+.ms58-scroll{overflow:auto;max-height:80vh;background:#1b2142;border-radius:10px;padding:10px}
+.ms58-scroll .ms58-sheet{margin:0 auto 14px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.ms58-tw{overflow-x:auto}
+.ms58-tw table{width:100%;border-collapse:collapse;min-width:520px}
+.ms58-tw th,.ms58-tw td{border:1px solid rgba(255,255,255,.18);padding:4px;font-size:.76rem;color:#eef1ff;background:transparent}
+.ms58-tw th{background:#2a3170}
+.ms58-modal{display:none;position:fixed;inset:0;z-index:99999;background:rgba(4,6,20,.82);align-items:center;justify-content:center;padding:14px}
+.ms58-modal.open{display:flex}
+.ms58-dlg{width:min(880px,100%);max-height:92vh;overflow:auto;background:#121838;border:1px solid #e9a93a;border-radius:16px;padding:18px;color:#eef1ff}
+.ms58-bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin:12px 0}
+.ms58-bd{background:#fff;border:3px solid transparent;border-radius:8px;cursor:pointer;padding:3px;color:#111;font-size:.68rem;font-weight:700}
+.ms58-bd svg{width:100%;height:auto;display:block}
+.ms58-bd.on{border-color:#ffc94d;box-shadow:0 0 14px #ffc94d}
+.ms58-chip{display:inline-block;border:1px solid #e9a93a;background:transparent;color:#ffe3a1;border-radius:20px;padding:4px 12px;margin:3px;font-weight:800;cursor:pointer}
+</style>
+<script id="ms58-script">
+/* ============================================================
+   मार्कशीट 5वी और 8वी (MS58)
+   Data cloudStore (Firebase) me: NPHS_MS58_CFG, NPHS_MS58_LOGO_L/R, NPHS_MS58_WM, NPHS_MS58_GRADES
+   ============================================================ */
+(function(){
+const K={cfg:'NPHS_MS58_CFG',L:'NPHS_MS58_LOGO_L',R:'NPHS_MS58_LOGO_R',W:'NPHS_MS58_WM',G:'NPHS_MS58_GRADES'};
+const CLASSES=['1ST','2ND','3RD','4TH','5TH','6TH','7TH','8TH'];
+const FONTS=['Arial','Poppins','Merriweather','Oswald','Playfair Display','Cinzel','Noto Sans Devanagari','Tiro Devanagari Hindi','Times New Roman','Georgia','Verdana','Courier New'];
+const FONT_URL='https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&family=Merriweather:wght@400;700&family=Oswald:wght@400;700&family=Playfair+Display:wght@400;700&family=Cinzel:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&family=Tiro+Devanagari+Hindi&display=swap';
+(function(){const l=document.createElement('link');l.rel='stylesheet';l.href=FONT_URL;document.head.appendChild(l);})();
+const line=(label,text,color,size,bold,font)=>({label,text,color,size,bold,font:font||'Arial'});
+const sub=(name,src)=>({name,src,wMax:60,wMin:20,pMax:40,pMin:13});
+const DEF={
+ head:{school:line('School Name','NAHUSH PUBLIC HIGH SCHOOL MOHLA','#16305c',21,true),
+   runby:line('Run By','Run by: Guru Kripa Lok Kalyan Samiti, Mohla','#111111',13,true),
+   address:line('Address','Village Mohla, Post Dhanagawan, Block Majholi, Dist. Jabalpur (M.P.) - 483225','#111111',9.5,false),
+   recog:line('Manyata / U-DISE','Recognized by Govt. of M.P.  |  U-DISE Code: 23450607801','#111111',9.5,false),
+   title:line('Report Title','ANNUAL EXAMINATION PROGRESS REPORT','#111111',16,true),
+   session:line('Session (label)','ACADEMIC SESSION:','#111111',12,false)},
+ medium:'Hindi', logoMode:'left', logoL:{size:27,x:0,y:0}, logoR:{size:27,x:0,y:0}, wm:{size:120,x:0,y:10,opacity:9},
+ theme:{th:'#7b1e2b',tht:'#ffffff',bar:'#17365d',paper:'#fffdf7'},
+ border:{style:'corner',c1:'#17365d',c2:'#c9a23f',th:1,gap:5,effect:'none'},
+ subjects:{'5TH':[sub('Special Hindi','HINDI'),sub('General English','ENGLISH'),sub('Mathematics','MATH'),sub('Environmental Studies','EVS')],
+   '8TH':[sub('Special Hindi','HINDI'),sub('General English','ENGLISH'),sub('Sanskrit','SANSKRIT'),sub('Mathematics','MATH'),sub('Science','SCIENCE'),sub('Social Science','SOCIAL SCIENCE')]},
+ co:'Literary\nCultural\nScientific\nCreative\nSports & Games',
+ per:'Regularity\nPunctuality\nCleanliness\nDutifulness\nCooperation\nEnvironmental Awareness\nTruthfulness & Honesty',
+ coGrade:{}, perGrade:{},
+ scale:'A+|85.01|Outstanding\nA|76|Excellent\nB+|66|Very Good\nB|56|Good\nC+|51|Above Average\nC|46|Average\nD|33|Fair\nF|0|Needs Improvement',
+ div:{first:60,second:45,third:33},
+ sign1:'Class Teacher', sign2:'Exam In-charge', sign3:'Principal'
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const merge=(b,o)=>{Object.keys(o||{}).forEach(k=>{if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])&&b[k])merge(b[k],o[k]);else b[k]=o[k];});return b;};
+const jget=(k,f)=>{try{return JSON.parse(cloudStore.getItem(k)||'null')||f;}catch(e){return f;}};
+const loadCfg=()=>merge(clone(DEF),jget(K.cfg,{}));
+const savedImgs=()=>({L:cloudStore.getItem(K.L)||'',R:cloudStore.getItem(K.R)||'',W:cloudStore.getItem(K.W)||''});
+const num=v=>{const x=parseFloat(v);return isNaN(x)?0:x;};
+const has=v=>v!==undefined&&v!==null&&String(v).trim()!=='';
+const r2=v=>Math.round(v*100)/100;
+const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
+
+const GRADES=['A+','A','B+','B','C','D'];
+const gradeOpts=(v,first)=>['',...GRADES].map(g=>`<option value="${g}"${g===v?' selected':''}>${g||first}</option>`).join('');
+/* Format screen: har item ka grade (sabhi students ke liye) */
+function gradeRows(k){
+ const items=lines(D[k]), m=D[k+'Grade'];
+ return `<div class="ms58-tw"><table style="min-width:0"><tr><th>Item</th><th style="width:110px">Grade</th></tr><tr><td><b>Sabhi items me ek saath</b></td><td><select data-gall="${k}">${gradeOpts('','— chunein —')}</select></td></tr>${items.map((n,i)=>`<tr><td>${esc(n)}</td><td><select data-gk="${k}" data-gi="${i}" aria-label="${esc(n)} grade">${gradeOpts(m[n]||'','—')}</select></td></tr>`).join('')}</table></div>`;
+}
+
+/* ---------- BORDERS (SVG: 210 x 297 mm) ---------- */
+const BORDERS={corner:'Royal Corner',single:'Single',double:'Double',triple:'Triple',thickthin:'Thick-Thin',thinthick:'Thin-Thick',dashed:'Dashed',dotted:'Dotted',rounded:'Rounded',rdouble:'Rounded Double',notch:'Notched',scallop:'Scallop',wave:'Wave',zigzag:'Zig-Zag',diamond:'Diamond',beads:'Pearls',rope:'Rope',ornament:'Ornament',ribbon:'Side Ribbon',greek:'Greek',stars:'Stars',frame:'Photo Frame',bracket:'Brackets',none:'No Border'};
+const EFFECTS={none:'Simple',shadow:'Shadow',gradient:'Gradient',gold:'Golden Shine',rainbow:'Rainbow',threeD:'3D Bevel',glow:'Soft Glow'};
+let uid=0;
+function borderSVG(b){
+ const id='ms58g'+(++uid), t=num(b.th)||1, g=num(b.gap), c2=b.c2;
+ let c1=b.c1, defs='';
+ const grad=s=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="210" y2="297">${s.map((c,i)=>`<stop offset="${i/(s.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+ if(b.effect==='gradient'){defs=grad([b.c1,b.c2,b.c1]);c1=`url(#${id})`;}
+ if(b.effect==='gold'){defs=grad(['#8a6415','#f9e7a1','#b98a24','#fff1b8','#8a6415']);c1=`url(#${id})`;}
+ if(b.effect==='rainbow'){defs=grad(['#e11d48','#f59e0b','#16a34a','#0284c7','#7c3aed']);c1=`url(#${id})`;}
+ const R=(i,c,w,x)=>`<rect x="${i}" y="${i}" width="${210-2*i}" height="${297-2*i}" fill="none" stroke="${c}" stroke-width="${w}" ${x||''}/>`;
+ const rep=(step,f)=>{let o='';const i=g+2,w=210-2*i,h=297-2*i,nx=Math.round(w/step),ny=Math.round(h/step);
+   for(let k=0;k<nx;k++){o+=f(i+k*w/nx,i,k)+f(210-i-k*w/nx,297-i,k);} for(let k=0;k<ny;k++){o+=f(210-i,i+k*h/ny,k)+f(i,297-i-k*h/ny,k);} return o;};
+ const corners=f=>[[g,g,1,1],[210-g,g,-1,1],[g,297-g,1,-1],[210-g,297-g,-1,-1]].map(([x,y,sx,sy])=>`<g transform="translate(${x} ${y}) scale(${sx} ${sy})">${f}</g>`).join('');
+ const shape=(c,c2)=>{switch(b.style){
+  case 'single':return R(g,c,1.4*t);
+  case 'double':return R(g,c,1*t)+R(g+2.4*t,c2,.6*t);
+  case 'triple':return R(g,c,.8*t)+R(g+2*t,c2,1.2*t)+R(g+4*t,c,.4*t);
+  case 'thickthin':return R(g+1,c,2.6*t)+R(g+2+2.4*t,c2,.5*t);
+  case 'thinthick':return R(g,c2,.5*t)+R(g+1+2*t,c,2.6*t);
+  case 'dashed':return R(g,c,1.2*t,'stroke-dasharray="6 3"')+R(g+3*t,c2,.5*t);
+  case 'dotted':return R(g+1,c,1.8*t,`stroke-dasharray="0 ${3.6*t}" stroke-linecap="round"`)+R(g+4*t,c2,.5*t);
+  case 'rounded':return R(g,c,1.8*t,'rx="8"')+R(g+3*t,c2,.5*t,'rx="6"');
+  case 'rdouble':return R(g,c,1*t,'rx="12"')+R(g+2.6*t,c2,1*t,'rx="10"');
+  case 'notch':{const p=(i,n,col,w)=>`<path d="M${i+n} ${i}H${210-i-n}V${i+n}H${210-i}V${297-i-n}H${210-i-n}V${297-i}H${i+n}V${297-i-n}H${i}V${i+n}H${i+n}Z" fill="none" stroke="${col}" stroke-width="${w}"/>`;return p(g,7,c,1.2*t)+p(g+2.5*t,7,c2,.5*t);}
+  case 'scallop':return rep(5,(x,y)=>`<circle cx="${x}" cy="${y}" r="${1.9*t}" fill="${c}"/>`)+R(g+2,c,.8)+R(g+5,c2,.5);
+  case 'wave':return R(g+2,c,1.6*t,'rx="2"')+rep(6,(x,y)=>`<circle cx="${x}" cy="${y}" r="${2.2*t}" fill="none" stroke="${c2}" stroke-width=".6"/>`);
+  case 'zigzag':return rep(5,(x,y,k)=>`<path d="M${x-2.5} ${y}L${x} ${y-2*t}L${x+2.5} ${y}L${x} ${y+2*t}" fill="none" stroke="${k%2?c2:c}" stroke-width=".7"/>`)+R(g+5,c,.6);
+  case 'diamond':return rep(6,(x,y,k)=>`<path d="M${x-2*t} ${y}L${x} ${y-2*t}L${x+2*t} ${y}L${x} ${y+2*t}Z" fill="${k%2?c2:c}"/>`)+R(g+5,c,.6);
+  case 'beads':return R(g+2,c,.5)+rep(4,(x,y,k)=>`<circle cx="${x}" cy="${y}" r="${(k%2?1:1.6)*t}" fill="${k%2?c2:c}"/>`)+R(g+5,c,.8);
+  case 'rope':return R(g+1,c,3*t)+R(g+1,c2,3*t,'stroke-dasharray="2 2"')+R(g+4*t,c,.5);
+  case 'ornament':return R(g,c,1.2*t)+R(g+2.5*t,c2,.5)+corners(`<path d="M0 24C0 9 9 0 24 0C15 4 12 8 12 12C8 12 4 15 0 24Z" fill="${c}"/><circle cx="9" cy="9" r="2.4" fill="${c2}"/>`);
+  case 'ribbon':return `<path d="M${g} ${g}h${4*t}V${297-g}h-${4*t}ZM${210-g} ${g}h-${4*t}V${297-g}h${4*t}Z" fill="${c}"/>`+R(g,c,.8)+R(g+5.5*t,c2,.7);
+  case 'greek':return R(g,c,.8)+rep(8,(x,y)=>`<path d="M${x-3} ${y+2}V${y-2}H${x+2}V${y+1}H${x-1}V${y-.5}" fill="none" stroke="${c}" stroke-width="${.7*t}"/>`)+R(g+5,c2,.8);
+  case 'stars':return R(g+5,c,.8)+rep(7,(x,y,k)=>`<path transform="translate(${x} ${y}) scale(${t})" d="M0 -2.4L.6 -.7H2.4L1 .4L1.5 2.1L0 1.1L-1.5 2.1L-1 .4L-2.4 -.7H-.6Z" fill="${k%2?c2:c}"/>`);
+  case 'frame':return R(g+2.5,c,5*t)+R(g+.6,c2,.6)+R(g+2.5+3*t,c2,.8);
+  case 'bracket':return R(g+3,c2,.5)+corners(`<path d="M0 34V0H34" fill="none" stroke="${c}" stroke-width="${3*t}"/><path d="M4 22V4H22" fill="none" stroke="${c2}" stroke-width="1"/>`);
+  case 'corner':return R(g+1.5,c2,.9*t)+R(g+3.2,c,.3)+corners(`<path d="M0 0H26V${2.6*t}H${2.6*t}V26H0Z" fill="${c}"/><path d="M${3.6*t} ${3.6*t}H18L${3.6*t} 18Z" fill="${c2}" opacity=".35"/>`);
+  default:return '';
+ }};
+ let pre='';
+ if(b.effect==='shadow')pre=`<g transform="translate(1.1 1.1)" opacity=".3">${shape('#000','#000')}</g>`;
+ if(b.effect==='threeD')pre=`<g transform="translate(-.6 -.6)" opacity=".85">${shape('#ffffff','#ffffff')}</g><g transform="translate(1 1)" opacity=".45">${shape('#000','#000')}</g>`;
+ if(b.effect==='glow')pre=[[2.4,.08],[1.6,.12],[.8,.18]].map(([d,o])=>`<g opacity="${o}"><g transform="translate(${d} ${d})">${shape(b.c1,c2)}</g><g transform="translate(${-d} ${-d})">${shape(b.c1,c2)}</g></g>`).join('');
+ return `<svg class="brd" xmlns="http://www.w3.org/2000/svg" width="794" height="1122" viewBox="0 0 210 297" preserveAspectRatio="none">${defs?'<defs>'+defs+'</defs>':''}${pre}${shape(c1,c2)}</svg>`;
+}
+
+/* ---------- marks ---------- */
+const ALIAS=[['HINDI','SPECIALHINDI','GENERALHINDI'],['ENGLISH','GENERALENGLISH','SPECIALENGLISH'],['SANSKRIT','GENERALSANSKRIT'],['MATH','MATHS','MATHEMATICS'],['EVS','ENVIRONMENT','ENVIRONMENTALSTUDIES'],['SOCIALSCIENCE','SST','SOCIALSTUDIES'],['SCIENCE']];
+function findKey(rec,s){
+ if(!rec)return '';
+ const keys=Object.keys(rec).filter(k=>!/_PR$/.test(k)).concat(Object.keys(rec).filter(k=>/_PR$/.test(k)).map(k=>k.slice(0,-3)));
+ for(const want of [s.src,s.name].map(cleanString).filter(Boolean)){
+  let k=keys.find(x=>cleanString(x)===want); if(k)return k;
+  const grp=ALIAS.find(a=>a.includes(want)); if(grp){k=keys.find(x=>grp.includes(cleanString(x))); if(k)return k;}
+ }
+ return '';
+}
+['1ST','2ND','3RD','4TH'].forEach(c=>DEF.subjects[c]=clone(DEF.subjects['5TH']));
+['6TH','7TH'].forEach(c=>DEF.subjects[c]=clone(DEF.subjects['8TH']));
+function scaleRows(c){return lines(c.scale).map(l=>{const p=l.split('|');return {g:(p[0]||'').trim(),min:num(p[1]),rem:(p[2]||'').trim()};}).sort((a,b)=>b.min-a.min);}
+function compute(st,ctx){
+ const t=examMarksDB[`${ctx.cls}_${ctx.yr}_ANNUAL`], rec=t?t[st['ROLL NO.']]:undefined;
+ const sc=scaleRows(ctx.cfg), grade=p=>sc.find(x=>p>=x.min-1e-9)||sc[sc.length-1]||{g:'',rem:''};
+ const T={wM:0,pM:0,w:0,p:0}; let any=false, pass=true, failed=false; const missing=[];
+ const rows=(ctx.cfg.subjects[ctx.cls]||[]).map(s=>{
+  const k=findKey(rec,s), wr=k?rec[k]:undefined, pr=k?rec[k+'_PR']:undefined, ok=has(wr)||has(pr);
+  const wM=num(s.wMax), pM=num(s.pMax), w=num(wr), p=num(pr), tot=r2(w+p), max=wM+pM;
+  T.wM+=wM;T.pM+=pM;
+  const r={name:s.name,wM,pM,max,w:has(wr)?wr:'',p:has(pr)?pr:'',tot:'',g:'',rem:''};
+  if(ok){any=true;T.w+=w;T.p+=p;const x=grade(max?tot*100/max:0);r.tot=tot;r.g=x.g;r.rem=x.rem;
+    if(w<num(s.wMin)||(pM>0&&p<num(s.pMin))){pass=false;failed=true;}}
+  else {pass=false;missing.push(s.name);}
+  return r;
+ });
+ const max=T.wM+T.pM, obt=r2(T.w+T.p), per=max?obt*100/max:0, x=grade(per), d=ctx.cfg.div;
+ const divn=per>=num(d.first)?'First Division':per>=num(d.second)?'Second Division':per>=num(d.third)?'Third Division':'-';
+ return {rows,T,max,obt,per,g:x.g,rem:x.rem,any,pass:any&&pass,failed,divn,missing};
+}
+/* [roman, naam, number] — Promoted to Class hamesha agli kaksha */
+const NAMES=[['I','First'],['II','Second'],['III','Third'],['IV','Fourth'],['V','Fifth'],['VI','Sixth'],['VII','Seventh'],['VIII','Eighth'],['IX','Ninth']];
+const ROMAN=Object.fromEntries(CLASSES.map((c,i)=>[c,[`${NAMES[i][0]} (${NAMES[i][1]})`,['2nd','3rd','4th','5th','6th','7th','8th','9th'][i],`${i+1} (${NAMES[i][1]})`]]));
+const lum=h=>{const n=parseInt(h.slice(1),16);return (.3*(n>>16)+.59*((n>>8)&255)+.11*(n&255));};
+
+/* ---------- ek student ka A4 sheet ---------- */
+function sheet(st,ctx){
+ const c=ctx.cfg, r=compute(st,ctx), e=esc, H=c.head, I=ctx.img;
+ const ln=(o,extra,cls)=>`<div${cls?' class="'+cls+'"':''} style="color:${o.color};font-size:${o.size}pt;font-weight:${o.bold?700:400};font-family:'${o.font}','Noto Sans Devanagari',sans-serif">${e(o.text)}${extra||''}</div>`;
+ const showL=(c.logoMode==='left'||c.logoMode==='both')&&I.L, showR=(c.logoMode==='right'||c.logoMode==='both')&&(I.R||I.L);
+ const logo=(src,o,side)=>`<img class="lg" src="${src}" style="${side}:${num(o.x)*(side==='left'?1:-1)}mm;top:${num(o.y)}mm;width:${o.size}mm;height:${o.size}mm">`;
+ const pl=showL?num(c.logoL.size)+2:0, pr=showR?num(c.logoR.size)+2:0;
+ const wm=I.W?`<img class="wm" src="${I.W}" style="width:${c.wm.size}mm;height:${c.wm.size}mm;margin-left:${-c.wm.size/2+num(c.wm.x)}mm;margin-top:${-c.wm.size/2+num(c.wm.y)}mm;opacity:${c.wm.opacity/100}">`:'';
+ const gr=((jget(K.G,{})[`${ctx.cls}_${ctx.yr}`]||{})[st['ROLL NO.']])||{};
+ const gtab=(title,list,key,note)=>`<table><colgroup><col style="width:76%"><col style="width:24%"></colgroup><tr><th colspan="2">${title}${note?'<br>'+note:''}</th></tr>${lines(list).map(n=>`<tr><td class="l">${e(n)}</td><td>${e((gr[key]||{})[n]||(c[key+'Grade']||{})[n]||'')}</td></tr>`).join('')}</table>`;
+ const sc=scaleRows(c);
+ const range=(x,i)=>i===0?`Above ${Math.floor(x.min)}%`:x.min<=0?`Below ${sc[i-1].min}%`:`${x.min}% - ${Math.floor(sc[i-1].min-.001)}%`;
+ const sec=st['SECTION']||st['SEC']||st['Section']||'';
+ const photo=st['PHOTO']?`<img src="${st['PHOTO']}">`:'<div style="height:33mm"></div>';
+ const b=c.border, inset=num(b.gap)+9;
+ const body=r.rows.map(x=>`<tr><td class="l">${e(x.name)}</td><td>${x.wM}</td><td>${x.pM}</td><td>${x.max}</td><td>${e(x.w)}</td><td>${e(x.p)}</td><td>${x.tot}</td><td>${e(x.g)}</td><td>${e(x.rem)}</td></tr>`).join('');
+ const bar=`background:${c.theme.bar};color:${lum(c.theme.bar)>150?'#111':'#fff'}`;
+ return `<div class="ms58-sheet" data-roll="${e(st['ROLL NO.'])}" style="--th:${c.theme.th};--tht:${c.theme.tht};background:${c.theme.paper}">${borderSVG(b)}${wm}
+ <div class="ms58-body" style="left:${inset}mm;right:${inset}mm;top:${inset}mm;height:${297-2*inset}mm">
+  <div class="ms58-head" style="padding:0 ${pr}mm 0 ${pl}mm">${showL?logo(I.L,c.logoL,'left'):''}${showR?logo(I.R||I.L,c.logoR,'right'):''}
+   ${ln(H.school)}${ln(H.runby)}${ln(H.address)}${ln(H.recog,'  |  Medium: '+e(ctx.medium))}</div>
+  <div class="ms58-title">${ln(H.title)}${ln(H.session,' '+e(ctx.yr.replace(/-(\d\d)$/,'-20$1')))}</div>
+  <table class="ms58-info"><colgroup><col style="width:42%"><col style="width:40%"><col style="width:18%"></colgroup>
+   <tr><td colspan="2">Student’s Name: <b>${e(st['NAME OF STUDENT'])}</b></td><td class="ph" rowspan="6">${photo}STUDENT’S PHOTO</td></tr>
+   <tr><td colspan="2">Father’s Name: <b>${e(st['NAME OF FATHER'])}</b></td></tr>
+   <tr><td colspan="2">Mother’s Name: <b>${e(st['NAME OF MOTHER'])}</b></td></tr>
+   <tr><td>Date of Birth: <b>${e(st['BIRTH DATE'])}</b></td><td>Roll No.: <b>${e(st['ROLL NO.'])}</b></td></tr>
+   <tr><td>Class: <b>${ROMAN[ctx.cls][2]}</b> &nbsp; Section: <b>${e(sec)}</b></td><td>Admission No.: <b>${e(st['AD NO.'])}</b></td></tr>
+   <tr><td>Medium: <b>${e(ctx.medium)}</b></td><td>SSSM ID: <b>${e(st['SSSM ID'])}</b></td></tr></table>
+  <table><colgroup><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:18%"></colgroup>
+   <tr><th colspan="9" style="${bar};font-size:11pt">SCHOLASTIC ASSESSMENT (ANNUAL)</th></tr>
+   <tr><th rowspan="2">Subject</th><th colspan="3">Max Marks</th><th colspan="3">Marks Obtained</th><th rowspan="2">Grade</th><th rowspan="2">Remarks</th></tr>
+   <tr><th>Written</th><th>Project</th><th>Total</th><th>Written</th><th>Project</th><th>Total</th></tr>${body}
+   <tr class="tot"><td>GRAND TOTAL</td><td>${r.T.wM}</td><td>${r.T.pM}</td><td>${r.max}</td><td>${r.any?r2(r.T.w):''}</td><td>${r.any?r2(r.T.p):''}</td><td>${r.any?r.obt:''}</td><td>${r.any?e(r.g):''}</td><td>${r.any?e(r.rem):''}</td></tr></table>
+  <div class="ms58-three">${gtab('CO-SCHOLASTIC ACTIVITIES',c.co,'co','(5-Point Scale)')}${gtab('PERSONAL &amp; SOCIAL QUALITIES',c.per,'per')}
+   <table><colgroup><col style="width:19%"><col style="width:37%"><col style="width:44%"></colgroup><tr><th colspan="3">GRADING SYSTEM SCALE</th></tr><tr><th>Grade</th><th>Percentage</th><th>Remarks</th></tr>${sc.map((x,i)=>`<tr><td>${e(x.g)}</td><td>${range(x,i)}</td><td class="l">${e(x.rem)}</td></tr>`).join('')}</table></div>
+  <table class="ms58-res"><colgroup><col style="width:25%"><col style="width:26%"><col style="width:22%"><col style="width:27%"></colgroup>
+   <tr><td>Result: ${r.failed?'FAIL':r.pass?'PASS':''}</td><td>Percentage: ${r.any?r.per.toFixed(2)+'%':''}</td><td>Overall Grade: ${r.any?e(r.g):''}</td><td>Division: ${r.failed?'-':r.pass?r.divn:''}</td></tr>
+   <tr><td colspan="4" class="l">Promoted to Class: ${r.failed?'Not Promoted':ROMAN[ctx.cls][1]}</td></tr></table>
+  <div class="ms58-sign"><div>${e(c.sign1)}</div><div>${e(c.sign2)}</div><div>${e(c.sign3)}</div></div>
+  <div class="ms58-date">Date of Issue: ${e(ctx.date)}</div>
+ </div></div>`;
+}
+/* content zyada ho to A4 me fit karne ke liye chhota karein */
+function fit(box){
+ box.querySelectorAll('.ms58-body').forEach(b=>{b.style.transform='';
+  if(b.scrollHeight>b.clientHeight+2){const k=b.clientHeight/b.scrollHeight;b.style.height=b.scrollHeight+'px';b.style.transform=`scale(${k})`;}});
+}
+
+/* ================= 1. FORMAT ================= */
+let D, DI, fCls='5TH', zoom=.55, locked=false, raf=0;
+const getP=p=>p.split('.').reduce((a,k)=>a&&a[k],D);
+const setP=(p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x],D)[l]=v;};
+const slider=(p,label,min,max,step)=>`<label>${label}</label><div class="ms58-row" style="flex-wrap:nowrap"><div><input type="range" data-p="${p}" min="${min}" max="${max}" step="${step}" value="${getP(p)}"></div><div style="flex:0 0 76px;min-width:76px"><input type="number" data-p="${p}" step="${step}" value="${getP(p)}"></div></div>`;
+const color=(p,label)=>`<div style="flex:0 0 auto;min-width:80px"><label>${label}</label><input type="color" data-p="${p}" value="${getP(p)}"></div>`;
+const text=(p,label)=>`<label>${label}</label><input type="text" data-p="${p}" value="${esc(getP(p))}">`;
+const area=(p,label,rows)=>`<label>${label}</label><textarea rows="${rows}" data-p="${p}">${esc(getP(p))}</textarea>`;
+const opts=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
+const list=a=>Object.fromEntries(a.map(x=>[x,x]));
+function headBox(k){const p='head.'+k, o=D.head[k];
+ return `<div style="border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:8px">${text(p+'.text',o.label)}<div class="ms58-row">${color(p+'.color','Colour')}<div><label>Font</label><select data-p="${p}.font">${opts(list(FONTS),o.font)}</select></div><div style="flex:0 0 80px;min-width:80px"><label>Size (pt)</label><input type="number" step="0.5" min="6" max="40" data-p="${p}.size" value="${o.size}"></div><label style="flex:0 0 auto"><input type="checkbox" data-p="${p}.bold"${o.bold?' checked':''}> Bold</label></div></div>`;}
+function imgBox(key,title,path,isWm){return `<div class="ms58-box"><h4>${title}</h4><input type="file" accept="image/*" data-up="${key}"><div class="ms58-row" style="margin-top:8px"><button type="button" class="ms58-btn alt" data-portal="${key}">Portal wala ${isWm?'watermark':'logo'} lo</button><button type="button" class="ms58-btn red" data-rm="${key}">Hatao</button><img id="ms58-th-${key}" alt="" style="height:44px;background:#fff;border-radius:6px;display:none"></div>
+ ${slider(path+'.size','Size — chhota / bada (mm)',isWm?30:10,isWm?190:45,1)}${slider(path+'.y','Upar / neeche (mm)',isWm?-100:-10,isWm?100:25,.5)}${slider(path+'.x','Aage / peeche (mm)',isWm?-60:-8,isWm?60:30,.5)}${isWm?slider(path+'.opacity','Halka / gehra (%)',2,45,1):''}</div>`;}
+function subTable(){
+ const s=D.subjects[fCls];
+ return `<div class="ms58-tw"><table><tr><th>Marksheet par naam</th><th>Marks Entry wala subject</th><th>Written Max</th><th>Written Min</th><th>Project Max</th><th>Project Min</th><th></th></tr>${s.map((x,i)=>`<tr>${['name','src','wMax','wMin','pMax','pMin'].map((f,j)=>`<td><input type="${j>1?'number':'text'}" data-p="subjects.${fCls}.${i}.${f}" value="${esc(x[f])}" style="min-width:${j>1?58:120}px"></td>`).join('')}<td><button type="button" class="ms58-btn red" data-del="${i}" title="Subject delete">✕</button></td></tr>`).join('')}</table></div>
+ <div class="ms58-row" style="margin-top:8px"><button type="button" class="ms58-btn" data-act="add">+ Subject jodein</button><button type="button" class="ms58-btn alt" data-act="import">Portal ki subject list se lao</button></div>`;
+}
+function initFormat(cfg,imgs){
+ D=cfg||loadCfg();DI=imgs||savedImgs();locked=!cfg&&!!cloudStore.getItem(K.cfg);
+ const root=$('ms58-format-root');
+ root.innerHTML=`<div class="ms58-stage">
+ <div class="ms58-hero"><h2>🎬 Marksheet Format — कक्षा 5वी और 8वी</h2><p id="ms58-state"></p></div>
+ <div class="ms58-row" style="margin-bottom:12px;justify-content:flex-start"><button type="button" class="ms58-btn go" data-act="save">💾 Save</button><button type="button" class="ms58-btn" data-act="edit">✏️ Edit</button><button type="button" class="ms58-btn alt" data-act="reset">Default par wapas</button></div>
+ <div class="ms58-grid"><fieldset id="ms58-fs">
+  <div class="ms58-box"><h4>Header — text, colour, font, size</h4>${Object.keys(D.head).map(headBox).join('')}
+   <label>Exam Medium</label><select data-p="medium">${opts(list(['Hindi','English','Sanskrit','Urdu']),D.medium)}</select></div>
+  <div class="ms58-box"><h4>Header Logo</h4><label>Logo kis taraf chahiye</label><select data-p="logoMode">${opts({left:'Sirf baayin (Left) taraf',right:'Sirf daayin (Right) taraf',both:'Dono taraf',none:'Logo nahi'},D.logoMode)}</select></div>
+  ${imgBox('L','Left Logo (school logo)','logoL')}${imgBox('R','Right Logo (khali ho to Left wala lagega)','logoR')}${imgBox('W','Watermark','wm',true)}
+  <div class="ms58-box"><h4>Marksheet Border aur Colour</h4><button type="button" class="ms58-btn" data-act="border">🖼️ Marksheet Border chunein</button>
+   <div class="ms58-row">${color('theme.th','Table heading')}${color('theme.tht','Heading text')}${color('theme.bar','Marks patti')}${color('theme.paper','Kagaz')}</div></div>
+  <div class="ms58-box"><h4>Subjects aur Max / Min Marks</h4><label>Kis kaksha ke subjects</label><select id="ms58-fcls">${opts(list(CLASSES),fCls)}</select><div id="ms58-subs" style="margin-top:8px">${subTable()}</div></div>
+  <div class="ms58-box"><h4>Neeche ka hissa (har line = ek item)</h4>${area('co','Co-Scholastic Activities',5)}<div id="ms58-gr-co">${gradeRows('co')}</div>${area('per','Personal & Social Qualities',7)}<div id="ms58-gr-per">${gradeRows('per')}</div>${area('scale','Grading Scale (Grade|kam se kam %|Remark)',8)}
+   <div class="ms58-row"><div>${text('div.first','First Division %')}</div><div>${text('div.second','Second %')}</div><div>${text('div.third','Third %')}</div></div>
+   ${text('sign1','Sign 1')}${text('sign2','Sign 2')}${text('sign3','Sign 3')}</div>
+ </fieldset>
+ <div class="ms58-sticky"><div class="ms58-box"><h4>Live Preview</h4><select id="ms58-zoom">${opts({'0.4':'40%','0.55':'55%','0.7':'70%','1':'100%'},String(zoom))}</select><div class="ms58-scroll" style="margin-top:8px"><div id="ms58-preview"></div></div></div></div></div>
+ <div class="ms58-modal" id="ms58-bmodal"></div></div>`;
+ root.oninput=root.onchange=onInput; root.onclick=onClick;
+ setLock(locked);thumbs();preview();
+}
+function onInput(ev){
+ const el=ev.target;
+ if(el.id==='ms58-zoom'){zoom=parseFloat(el.value);return preview();}
+ if(el.id==='ms58-fcls'){fCls=el.value;$('ms58-subs').innerHTML=subTable();return preview();}
+ if(el.dataset.up){ if(ev.type==='change'&&el.files[0]){const k=el.dataset.up;ms9ReadImg(el.files[0],k==='W'?900:500,d=>{DI[k]=d;thumbs();preview();});} return;}
+ const gk=el.dataset.gk, ga=el.dataset.gall;
+ if(gk||ga){ if(locked)return; const k=gk||ga, items=lines(D[k]);
+  if(gk)D[k+'Grade'][items[+el.dataset.gi]]=el.value;
+  else if(el.value){items.forEach(n=>D[k+'Grade'][n]=el.value);$('ms58-gr-'+k).innerHTML=gradeRows(k);}
+  return preview(); }
+ const p=el.dataset.p; if(!p||locked)return;
+ let v=el.type==='checkbox'?el.checked:el.value;
+ if(el.type==='number'||el.type==='range'){if(v==='')return;v=parseFloat(v);}
+ setP(p,v);
+ if(p==='co'||p==='per')$('ms58-gr-'+p).innerHTML=gradeRows(p);
+ $('ms58-format-root').querySelectorAll(`[data-p="${p}"]`).forEach(x=>{if(x!==el&&x.type!=='checkbox')x.value=v;});
+ preview();
+}
+function onClick(ev){
+ const t=ev.target.closest('button,#ms58-preview'); if(!t)return;
+ const a=t.dataset.act;
+ if(a==='save')return save();
+ if(a==='edit'){setLock(false);return;}
+ if(t.id==='ms58-bclose'){$('ms58-bmodal').classList.remove('open');return;}
+ if(locked){if(a==='reset')alert('Pehle Edit par click karein.');return;}
+ if(a==='reset'){if(confirm('Format default par wapas karein? (Save karne par hi pakka hoga)'))initFormat(clone(DEF),{L:'',R:'',W:''});return;}
+ if(a==='border'||t.id==='ms58-preview')return borderModal();
+ if(t.dataset.bd){D.border.style=t.dataset.bd;borderModal();return preview();}
+ if(t.dataset.portal){const k=t.dataset.portal;const src=k==='W'?(typeof watermarkDataURL!=='undefined'?watermarkDataURL:''):(typeof logoDataURL!=='undefined'?logoDataURL:'');if(!src)return alert('Portal me pehle se koi image upload nahi hai.');DI[k]=src;thumbs();return preview();}
+ if(t.dataset.rm){DI[t.dataset.rm]='';thumbs();return preview();}
+ if(t.dataset.del!==undefined){const s=D.subjects[fCls];if(!confirm(`"${s[t.dataset.del].name}" subject delete karein?`))return;s.splice(+t.dataset.del,1);$('ms58-subs').innerHTML=subTable();return preview();}
+ if(a==='add'){D.subjects[fCls].push(sub('New Subject',''));$('ms58-subs').innerHTML=subTable();return preview();}
+ if(a==='import'){
+  const yr=(typeof getPortalYear==='function'?getPortalYear():'2026-27'), l=subjectListDB[`${fCls}_${yr}`];
+  if(!l||!l.length)return alert(`${fCls} / ${yr} ki subject list portal me nahi mili.`);
+  if(!confirm('Abhi ke subjects hata kar portal ki list lagayein?'))return;
+  D.subjects[fCls]=l.map(s=>{const pm=s.hasPractical?num(s.practicalMax):0,w=num(s.maxA)||100;return {name:s.name,src:s.name,wMax:w,wMin:Math.ceil(w*.33),pMax:pm,pMin:Math.ceil(pm*.33)};});
+  $('ms58-subs').innerHTML=subTable();return preview();
+ }
+}
+function borderModal(){
+ const m=$('ms58-bmodal'), b=D.border, sc=(m.firstElementChild||{}).scrollTop||0;
+ m.innerHTML=`<div class="ms58-dlg"><h3 style="margin:0;color:#ffd978">Marksheet Border</h3>
+  <div class="ms58-row">${color('border.c1','Border colour')}${color('border.c2','Doosra colour')}<div><label>Effect</label><select data-p="border.effect">${opts(EFFECTS,b.effect)}</select></div><div>${slider('border.th','Motai',.4,2,.1)}</div><div>${slider('border.gap','Kinare se doori (mm)',3,10,.5)}</div></div>
+  <div class="ms58-bgrid">${Object.entries(BORDERS).map(([k,n])=>`<button type="button" class="ms58-bd${k===b.style?' on':''}" data-bd="${k}">${borderSVG(Object.assign({},b,{style:k})).replace('width="794" height="1122"','')}${n}</button>`).join('')}</div>
+  <button type="button" class="ms58-btn go" id="ms58-bclose">Ho gaya</button> <span style="font-size:.8rem">Pakka karne ke liye Save dabayein.</span></div>`;
+ m.classList.add('open'); m.firstElementChild.scrollTop=sc;
+ m.querySelectorAll('select[data-p],input[type=color][data-p]').forEach(x=>x.addEventListener('change',()=>setTimeout(borderModal,0)));
+}
+function setLock(v){
+ locked=v;$('ms58-fs').disabled=v;
+ const r=$('ms58-format-root');r.querySelector('[data-act=save]').disabled=v;r.querySelector('[data-act=edit]').disabled=!v;
+ $('ms58-state').textContent=v?'Format save hai. Badalne ke liye Edit dabayein.':'Edit mode — badlav karke Save dabayein.';
+}
+function thumbs(){['L','R','W'].forEach(k=>{const i=$('ms58-th-'+k);if(!i)return;if(DI[k]){i.src=DI[k];i.style.display='inline-block';}else i.style.display='none';});}
+function sample(cls){return students.find(s=>cleanString(s['CLASS'])===cls)||{'ROLL NO.':'24','NAME OF STUDENT':'RAHUL KUMAR YADAV','NAME OF FATHER':'SHRI RAMESH YADAV','NAME OF MOTHER':'SMT. KAVITA YADAV','BIRTH DATE':'12/08/2015','AD NO.':'NPHS-412','SSSM ID':'125849367','SECTION':'A','YEAR':'2026-27'};}
+function preview(){
+ if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const box=$('ms58-preview');if(!box)return;const st=sample(fCls);
+  box.style.zoom=zoom;box.innerHTML=sheet(st,{cfg:D,img:DI,cls:fCls,yr:st['YEAR']||'2026-27',medium:D.medium,date:new Date().toLocaleDateString('en-GB')});fit(box);});
+}
+function save(){
+ try{
+  cloudStore.setItem(K.cfg,JSON.stringify(D));
+  ['L','R','W'].forEach(k=>{if(DI[k])cloudStore.setItem(K[k],DI[k]);else cloudStore.removeItem(K[k]);});
+  setLock(true);
+  if(typeof logActivity==='function')logActivity('मार्कशीट 5वी/8वी फॉर्मेट सेव किया','Header/Logo/Border');
+  alert('✅ Marksheet Format save ho gaya. Create Marksheet me yahi format aayega.');
+ }catch(e){alert('Save nahi hua: '+e.message);}
+}
+
+/* ================= 2. CREATE ================= */
+let gen=null;
+const classList=(cls,yr)=>students.filter(s=>cleanString(s['CLASS'])===cls&&cleanString(s['YEAR'])===cleanString(yr)&&has(s['ROLL NO.'])).sort((a,b)=>num(a['ROLL NO.'])-num(b['ROLL NO.']));
+function initCreate(){
+ const root=$('ms58-create-root'), cur=(typeof getPortalYear==='function'?getPortalYear():'2026-27'); gen=null;
+ root.innerHTML=`<div class="ms58-stage"><div class="ms58-hero"><h2>🎬 Create Marksheet — कक्षा 5वी और 8वी</h2><p>सत्र और कक्षा चुनें, फिर Generate Marksheet दबाएँ। अंक Marks Entry की Annual परीक्षा से आते हैं।</p></div>
+ <div class="ms58-box ms58-row"><div><label>सत्र (Year)</label><select id="ms58-year">${opts(list(PORTAL_YEARS),cur)}</select></div><div><label>कक्षा (Class)</label><select id="ms58-class">${opts(list(CLASSES),'5TH')}</select></div>
+  <div><label>Exam Medium</label><select id="ms58-medium">${opts(list(['Hindi','English','Sanskrit','Urdu']),loadCfg().medium)}</select></div><div><label>Date of Issue</label><input type="text" id="ms58-date" value="${new Date().toLocaleDateString('en-GB')}"></div>
+  <button type="button" class="ms58-btn" data-act="gen">⚡ Generate Marksheet</button></div>
+ <div id="ms58-out"></div><div class="ms58-modal" id="ms58-pmodal"></div></div>`;
+ root.onclick=createClick;
+ root.onchange=ev=>{if(['ms58-year','ms58-class','ms58-medium','ms58-date'].includes(ev.target.id)){$('ms58-out').innerHTML='';gen=null;}};
+}
+function generate(){
+ const cls=$('ms58-class').value,yr=$('ms58-year').value,out=$('ms58-out'),l=classList(cls,yr);
+ if(!l.length){gen=null;out.innerHTML=`<div class="ms58-box">सत्र ${esc(yr)} / कक्षा ${cls} में Roll No वाला कोई छात्र नहीं मिला। छात्र डेटाबेस जाँचें।</div>`;return;}
+ const ctx={cfg:loadCfg(),img:savedImgs(),cls,yr,medium:$('ms58-medium').value,date:$('ms58-date').value.trim()};
+ gen={ctx,l};
+ const miss=l.filter(s=>compute(s,ctx).missing.length);
+ out.innerHTML=`<div class="ms58-box"><h4>कुल ${l.length} छात्र — Roll No</h4>${l.map(s=>`<button type="button" class="ms58-chip" data-go="${esc(s['ROLL NO.'])}">${esc(s['ROLL NO.'])}</button>`).join('')}
+  ${miss.length?`<p style="color:#fca5a5;margin:8px 0 0;font-size:.85rem">⚠️ इन Roll No के कुछ विषयों के Annual अंक नहीं मिले (या विषय का नाम मेल नहीं खाता): ${miss.map(s=>esc(s['ROLL NO.'])).join(', ')}</p>`:''}
+  <div class="ms58-row" style="margin-top:10px;justify-content:flex-start"><button type="button" class="ms58-btn go" data-act="print">🖨️ Print</button><button type="button" class="ms58-btn" data-act="pdf">📄 Save to PDF</button><button type="button" class="ms58-btn alt" data-act="grades">✏️ Co-Scholastic / Qualities Grade भरें</button></div></div>
+  <div id="ms58-grades"></div><div class="ms58-scroll"><div id="ms58-pages" style="zoom:.75"></div></div>`;
+ render();
+ if(typeof logActivity==='function')logActivity('मार्कशीट 5वी/8वी जनरेट',`${cls} ${yr}`);
+}
+function render(){const p=$('ms58-pages');p.innerHTML=gen.l.map(s=>sheet(s,gen.ctx)).join('');fit(p);(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>fit(p));}
+function gradePanel(){
+ const box=$('ms58-grades'); if(box.innerHTML){box.innerHTML='';return;}
+ const c=gen.ctx.cfg, all=jget(K.G,{})[`${gen.ctx.cls}_${gen.ctx.yr}`]||{}, items=[...lines(c.co).map(n=>['co',n]),...lines(c.per).map(n=>['per',n])];
+ const sel=(v,a)=>`<select ${a}>${['',...GRADES].map(g=>`<option${g===v?' selected':''}>${g}</option>`).join('')}</select>`;
+ box.innerHTML=`<div class="ms58-box"><div class="ms58-tw" style="max-height:55vh;overflow:auto"><table><tr><th>Roll</th><th>नाम</th>${items.map(i=>`<th>${esc(i[1])}</th>`).join('')}</tr>
+  <tr><td colspan="2"><b>सभी के लिए एक साथ</b></td>${items.map((i,n)=>`<td>${sel('',`data-all="${n}"`)}</td>`).join('')}</tr>
+  ${gen.l.map(s=>`<tr><td>${esc(s['ROLL NO.'])}</td><td>${esc(s['NAME OF STUDENT'])}</td>${items.map((i,n)=>`<td>${sel(((all[s['ROLL NO.']]||{})[i[0]]||{})[i[1]]||'',`data-r="${esc(s['ROLL NO.'])}" data-n="${n}" data-k="${i[0]}" data-i="${esc(i[1])}"`)}</td>`).join('')}</tr>`).join('')}</table></div>
+  <button type="button" class="ms58-btn go" data-act="gsave" style="margin-top:10px">💾 Grade Save</button></div>`;
+ box.onchange=ev=>{const a=ev.target.dataset.all;if(a!==undefined&&ev.target.value)box.querySelectorAll(`select[data-n="${a}"]`).forEach(x=>x.value=ev.target.value);};
+}
+function gradeSave(){
+ const all=jget(K.G,{}), key=`${gen.ctx.cls}_${gen.ctx.yr}`; all[key]=all[key]||{};
+ $('ms58-grades').querySelectorAll('select[data-r]').forEach(s=>{const d=s.dataset,o=all[key][d.r]=all[key][d.r]||{};o[d.k]=o[d.k]||{};o[d.k][d.i]=s.value;});
+ cloudStore.setItem(K.G,JSON.stringify(all)); render(); alert('✅ Grade save ho gaye.');
+}
+function printModal(mode){
+ const m=$('ms58-pmodal'), rolls=gen.l.map(s=>s['ROLL NO.']);
+ const o=i=>rolls.map((r,n)=>`<option value="${n}"${n===i?' selected':''}>${esc(r)}</option>`).join('');
+ m.innerHTML=`<div class="ms58-dlg" style="width:min(420px,100%)"><h3 style="margin:0 0 10px;color:#ffd978">${mode==='pdf'?'Save to PDF':'Print'} — किसकी मार्कशीट?</h3>
+  <label><input type="radio" name="ms58-w" value="all" checked> All (सभी ${rolls.length})</label><label><input type="radio" name="ms58-w" value="range"> Roll No से — तक</label>
+  <div class="ms58-row"><div><label>Roll No से</label><select id="ms58-pf">${o(0)}</select></div><div><label>Roll No तक</label><select id="ms58-pt">${o(rolls.length-1)}</select></div></div>
+  <div class="ms58-row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="ms58-btn alt" data-act="pclose">Cancel</button><button type="button" class="ms58-btn go" data-act="ok" data-mode="${mode}">OK</button></div></div>`;
+ m.classList.add('open');
+ m.querySelectorAll('#ms58-pf,#ms58-pt').forEach(x=>x.addEventListener('change',()=>m.querySelector('[value=range]').checked=true));
+}
+function chosen(){
+ let els=Array.from($('ms58-pages').querySelectorAll('.ms58-sheet'));
+ if($('ms58-pmodal').querySelector('input[name=ms58-w]:checked').value==='range'){const a=+$('ms58-pf').value,b=+$('ms58-pt').value;els=els.slice(Math.min(a,b),Math.max(a,b)+1);}
+ return els;
+}
+function doPrint(els){
+ const old=$('ms58-print-frame');if(old)old.remove();
+ const f=document.createElement('iframe');f.id='ms58-print-frame';f.style.cssText='position:fixed;right:0;bottom:0;width:210mm;height:297mm;border:0;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(f);
+ const d=f.contentDocument;d.open();
+ d.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Marksheet 5th-8th</title><link rel="stylesheet" href="'+FONT_URL+'"><style>'+$('ms58-style').textContent+'@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff}.ms58-sheet{break-after:page;page-break-after:always}.ms58-sheet:last-child{break-after:auto;page-break-after:auto}</style></head><body>'+els.map(e=>e.outerHTML).join('')+'</body></html>');
+ d.close();
+ let done=false;const go=()=>{if(done)return;done=true;const w=f.contentWindow;(d.fonts?d.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>{w.focus();w.print();},250));};
+ f.onload=go;setTimeout(go,4000);
+}
+async function doPdf(els){
+ if(typeof html2pdf==='undefined'){alert('PDF library load nahi hui. Print dabakar "Save as PDF" chunein.');return;}
+ const m=$('ms58-pmodal');m.innerHTML='<div class="ms58-dlg" style="width:auto">⏳ PDF ban rahi hai, कृपया रुकें…</div>';m.classList.add('open');
+ try{
+  const o={margin:0,filename:`Marksheet_${gen.ctx.cls}_${gen.ctx.yr}.pdf`,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:[]}};
+  let w=html2pdf().set(o).from(els[0].cloneNode(true)).toPdf();
+  els.slice(1).forEach(el=>{w=w.get('pdf').then(p=>{p.addPage();}).from(el.cloneNode(true)).toContainer().toCanvas().toPdf();});
+  await w.save();
+ }catch(e){alert('PDF nahi bani: '+e.message+'\nPrint dabakar "Save as PDF" chunein.');}
+ m.classList.remove('open');
+}
+function createClick(ev){
+ const t=ev.target.closest('button');if(!t)return;const a=t.dataset.act;
+ if(a==='gen')return generate();
+ if(t.dataset.go!==undefined){const s=Array.from($('ms58-pages').children).find(x=>x.dataset.roll===t.dataset.go);if(s)s.scrollIntoView({behavior:'smooth',block:'nearest'});return;}
+ if(a==='print'||a==='pdf')return printModal(a);
+ if(a==='grades')return gradePanel();
+ if(a==='gsave')return gradeSave();
+ if(a==='pclose')return $('ms58-pmodal').classList.remove('open');
+ if(a==='ok'){const els=chosen(),mode=t.dataset.mode;$('ms58-pmodal').classList.remove('open');if(!els.length)return;return mode==='pdf'?doPdf(els):doPrint(els);}
+}
+window.ms58InitFormat=()=>initFormat();
+window.ms58InitCreate=initCreate;
 })();
 </script>
 </body>
