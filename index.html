@@ -19964,5 +19964,23 @@ window.ms58InitFormat=()=>initFormat();
 window.ms58InitCreate=initCreate;
 })();
 </script>
+<style>
+input.mark-inp.mk-3,input.mark-inp-pr.mk-3{background:#dc2626 !important;border-color:#991b1b !important;color:#fff !important;font-weight:700}
+input.mark-inp.mk-1,input.mark-inp-pr.mk-1{background:#2563eb !important;border-color:#1e40af !important;color:#fff !important;font-weight:700}
+</style>
+<script>
+/* परीक्षा अंक भरें: 3 अंक = लाल box, 1 अंक = नीला box (सिर्फ़ रंग, data नहीं बदलता) */
+(function(){
+function paint(el){
+  const v=el.value.trim();
+  el.classList.toggle('mk-3',/^\d{3}(\.\d+)?$/.test(v));
+  el.classList.toggle('mk-1',/^\d$/.test(v));
+}
+const SEL='input.mark-inp,input.mark-inp-pr';
+const paintAll=()=>document.querySelectorAll(SEL).forEach(paint);
+['input','change'].forEach(t=>document.addEventListener(t,e=>{if(e.target.matches&&e.target.matches(SEL))paint(e.target);}));
+setInterval(paintAll,500); /* पहले से भरे / sync होकर आए अंक भी रंगें */
+})();
+</script>
 </body>
 </html>
