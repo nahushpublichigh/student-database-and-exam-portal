@@ -15639,7 +15639,7 @@ function pdPrint(){
 (function(){
     var GATED = ['exam-timetable','exam-attendance','admit-card','admit-card-range',
                  'generate-marksheet','marksheet-range','marksheet-classwise','correction-marksheet',
-                 'ms9-format','ms9-create',
+                 'ms9-format','ms9-create','ms58-format','ms58-create',
                  'create-subject','fill-marks','print-patrak','correction-marks','marks-status','lock-marks'];
     var workingKeyOn = false;
     var WK_MODE_KEY = 'NPHS_WORKING_KEY_MODE';
@@ -19514,7 +19514,7 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
 .ms58-sheet{width:210mm;height:296.8mm;position:relative;overflow:hidden;color:#111;font-family:Arial,'Noto Sans Devanagari',sans-serif;line-height:1.25;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ms58-sheet *{box-sizing:border-box;margin:0;padding:0;text-transform:none;letter-spacing:normal}
 .ms58-sheet .brd{position:absolute;left:0;top:0;width:100%;height:100%}
-.ms58-sheet .wm{position:absolute;left:50%;top:50%;object-fit:contain;pointer-events:none}
+.ms58-sheet .wm{position:absolute;left:50%;top:50%;object-fit:contain;pointer-events:none;z-index:5;mix-blend-mode:multiply}
 .ms58-body{position:absolute;display:flex;flex-direction:column;gap:3.2mm;transform-origin:top center}
 .ms58-head{position:relative;text-align:center;min-height:26mm}
 .ms58-head .lg{position:absolute;object-fit:contain}
@@ -19530,6 +19530,13 @@ ${P} table.al tbody tr:nth-child(even) td{background:#f1f5f9}
 .ms58-three{display:grid;grid-template-columns:1fr 1.1fr 1.15fr;gap:2.5mm;align-items:start}
 .ms58-three th,.ms58-three td{font-size:7.8pt;padding:.9mm 1mm}
 .ms58-res td{font-size:9.5pt;font-weight:700}
+.ms58-sheet table.ms58-sch th,.ms58-sheet table.ms58-sch td,.ms58-sheet .ms58-three th,.ms58-sheet .ms58-three td{font-family:var(--ff),'Noto Sans Devanagari',sans-serif;font-size:var(--fs);border-color:var(--ln);height:var(--rh)}
+.ms58-sheet table.ms58-sch td,.ms58-sheet .ms58-three td{color:var(--fc)}
+.ms58-sheet table.ms58-sch th,.ms58-sheet .ms58-three th{font-size:var(--hs);height:var(--hr)}
+.ms58-sheet table.ms58-sch th.ttl{font-size:11pt}
+.ms58-sheet table.ms58-sch td.tc{color:var(--tcc);font-weight:var(--tcw);background:var(--tcb)}
+.ms58-pf{display:block;margin:0 auto 1.2mm;overflow:hidden}
+.ms58-info td.ph .ms58-pf img{width:100%;height:100%;margin:0}
 .ms58-sign{display:flex;justify-content:space-between;margin-top:auto;padding:13mm 4mm 0}
 .ms58-sign div{border-top:.3mm solid #222;width:48mm;text-align:center;font-size:9.5pt;font-weight:700;padding-top:1mm}
 .ms58-date{text-align:center;font-size:8.5pt}
@@ -19603,6 +19610,11 @@ const DEF={
  co:'Literary\nCultural\nScientific\nCreative\nSports & Games',
  per:'Regularity\nPunctuality\nCleanliness\nDutifulness\nCooperation\nEnvironmental Awareness\nTruthfulness & Honesty',
  coGrade:{}, perGrade:{},
+ exams:{q:false,h:false,qMax:100,hMax:100,inTotal:false},
+ tbl:{font:'Arial',size:9,head:8.5,color:'#111111',line:'#444444',row:6,hrow:6,width:100,w:{sub:25,q:8,h:8,w:8,p:8,tot:8,grade:9,rem:18}},
+ totalCol:{bold:true,color:'#111111',useBg:false,bg:'#fff1b8'},
+ tbl2:{font:'Arial',size:7.8,head:7.8,color:'#111111',line:'#444444',row:4.6,co:31,per:34,scale:35,gcol:24},
+ photo:{style:'plain',c1:'#17365d',c2:'#c9a23f',th:0.8,w:27,h:33},
  scale:'A+|85.01|Outstanding\nA|76|Excellent\nB+|66|Very Good\nB|56|Good\nC+|51|Above Average\nC|46|Average\nD|33|Fair\nF|0|Needs Improvement',
  div:{first:60,second:45,third:33},
  sign1:'Class Teacher', sign2:'Exam In-charge', sign3:'Principal'
@@ -19690,22 +19702,70 @@ function findKey(rec,s){
 ['6TH','7TH'].forEach(c=>DEF.subjects[c]=clone(DEF.subjects['8TH']));
 function scaleRows(c){return lines(c.scale).map(l=>{const p=l.split('|');return {g:(p[0]||'').trim(),min:num(p[1]),rem:(p[2]||'').trim()};}).sort((a,b)=>b.min-a.min);}
 function compute(st,ctx){
- const t=examMarksDB[`${ctx.cls}_${ctx.yr}_ANNUAL`], rec=t?t[st['ROLL NO.']]:undefined;
+ const roll=st['ROLL NO.'], get=x=>{const t=examMarksDB[`${ctx.cls}_${ctx.yr}_${x}`];return t?t[roll]:undefined;};
+ const rec=get('ANNUAL'), ex=ctx.cfg.exams;
+ const E=[['q','QUARTERLY','Quarterly'],['h','HALF YEARLY','Half Yearly']].filter(a=>ex[a[0]]).map(a=>({k:a[0],label:a[2],rec:get(a[1])}));
  const sc=scaleRows(ctx.cfg), grade=p=>sc.find(x=>p>=x.min-1e-9)||sc[sc.length-1]||{g:'',rem:''};
- const T={wM:0,pM:0,w:0,p:0}; let any=false, pass=true, failed=false; const missing=[];
+ const T={wM:0,pM:0,w:0,p:0,qM:0,q:0,hM:0,h:0}, seen={}; let any=false, pass=true, failed=false, extra=0, extraM=0; const missing=[], noExam=[];
  const rows=(ctx.cfg.subjects[ctx.cls]||[]).map(s=>{
   const k=findKey(rec,s), wr=k?rec[k]:undefined, pr=k?rec[k+'_PR']:undefined, ok=has(wr)||has(pr);
-  const wM=num(s.wMax), pM=num(s.pMax), w=num(wr), p=num(pr), tot=r2(w+p), max=wM+pM;
-  T.wM+=wM;T.pM+=pM;
-  const r={name:s.name,wM,pM,max,w:has(wr)?wr:'',p:has(pr)?pr:'',tot:'',g:'',rem:''};
-  if(ok){any=true;T.w+=w;T.p+=p;const x=grade(max?tot*100/max:0);r.tot=tot;r.g=x.g;r.rem=x.rem;
+  const wM=num(s.wMax), pM=num(s.pMax), w=num(wr), p=num(pr);
+  const r={name:s.name,wM,pM,w:has(wr)?wr:'',p:has(pr)?pr:'',tot:'',g:'',rem:''};
+  let add=0, addM=0;
+  E.forEach(e=>{const key=findKey(e.rec,s), a=key?e.rec[key]:undefined, b=key?e.rec[key+'_PR']:undefined, got=has(a)||has(b);
+   const m=has(s[e.k+'Max'])?num(s[e.k+'Max']):num(ex[e.k+'Max']);
+   r[e.k+'M']=m; r[e.k]=got?r2(num(a)+num(b)):''; T[e.k+'M']+=m; addM+=m;
+   if(got){T[e.k]+=num(r[e.k]);add+=num(r[e.k]);seen[e.k]=true;}
+   else {noExam.push(`${s.name} (${e.label})`); if(ex.inTotal)pass=false;}
+  });
+  if(!ex.inTotal){add=0;addM=0;}
+  const tot=r2(w+p+add); r.max=wM+pM+addM;
+  T.wM+=wM;T.pM+=pM;extraM+=addM;
+  if(ok){any=true;T.w+=w;T.p+=p;extra+=add;const x=grade(r.max?tot*100/r.max:0);r.tot=tot;r.g=x.g;r.rem=x.rem;
     if(w<num(s.wMin)||(pM>0&&p<num(s.pMin))){pass=false;failed=true;}}
   else {pass=false;missing.push(s.name);}
   return r;
  });
- const max=T.wM+T.pM, obt=r2(T.w+T.p), per=max?obt*100/max:0, x=grade(per), d=ctx.cfg.div;
+ const max=T.wM+T.pM+extraM, obt=r2(T.w+T.p+extra), per=max?obt*100/max:0, x=grade(per), d=ctx.cfg.div;
  const divn=per>=num(d.first)?'First Division':per>=num(d.second)?'Second Division':per>=num(d.third)?'Third Division':'-';
- return {rows,T,max,obt,per,g:x.g,rem:x.rem,any,pass:any&&pass,failed,divn,missing};
+ return {rows,T,max,obt,per,g:x.g,rem:x.rem,any,pass:any&&pass,failed,divn,seen,missing:missing.concat(noExam)};
+}
+/* ---------- marks table + photo frame ---------- */
+const FRAMES={plain:'Simple (jaisa pehle)',single:'Single Line',double:'Double Line',twotone:'Do Rang',thick:'Motaa Frame',rounded:'Gol Kone',oval:'Oval',circle:'Gola (Circle)',dashed:'Dashed',dotted:'Dotted',shadow:'Shadow',gold:'Golden',ridge:'Ridge 3D',polaroid:'Polaroid'};
+function photoBox(src,o){
+ const t=num(o.th), a=o.c1, b=o.c2; let w=num(o.w)||27, h=num(o.h)||33, css='';
+ switch(o.style){
+  case 'single':css=`border:${t}mm solid ${a}`;break;
+  case 'double':css=`border:${t*3}mm double ${a}`;break;
+  case 'twotone':css=`border:${t}mm solid ${a};padding:${t}mm;background:${b}`;break;
+  case 'thick':css=`border:${t*2.5}mm solid ${a}`;break;
+  case 'rounded':css=`border:${t}mm solid ${a};border-radius:3.5mm`;break;
+  case 'oval':css=`border:${t}mm solid ${a};border-radius:50%`;break;
+  case 'circle':h=w;css=`border:${t}mm solid ${a};border-radius:50%`;break;
+  case 'dashed':css=`border:${t}mm dashed ${a}`;break;
+  case 'dotted':css=`border:${t*1.4}mm dotted ${a}`;break;
+  case 'shadow':css=`border:${t}mm solid ${a};box-shadow:1.2mm 1.2mm 1.6mm rgba(0,0,0,.45)`;break;
+  case 'gold':css=`border:${t}mm solid #8a6415;padding:${t}mm;background:linear-gradient(135deg,#8a6415,#f9e7a1,#b98a24,#fff1b8,#8a6415)`;break;
+  case 'ridge':css=`border:${t*3}mm ridge ${a}`;break;
+  case 'polaroid':css=`background:#fff;border:.25mm solid #999;padding:1mm 1mm 4mm`;break;
+ }
+ return `<span class="ms58-pf" style="width:${w}mm;height:${h}mm;${css}">${src?`<img src="${src}" style="border-radius:inherit">`:'<span style="display:block;height:100%;background:#fff;border-radius:inherit"></span>'}</span>`;
+}
+function marksTable(r,c,bar){
+ const e=esc, t=c.tbl, tc=c.totalCol, ex=c.exams, n=(ex.q?1:0)+(ex.h?1:0);
+ const heads=[...(ex.q?[['q',n?'Qtr':'Quarterly']]:[]),...(ex.h?[['h','Half']]:[]),['w',n?'Writ.':'Written'],['p',n?'Proj.':'Project'],['tot','Total']];
+ const W=t.w, cols=[W.sub,...heads.map(h=>W[h[0]]),...heads.map(h=>W[h[0]]),W.grade,W.rem].map(v=>Math.max(num(v),1)), sum=cols.reduce((a,b)=>a+b,0);
+ const T=r.T, sv=(v,k)=>r.seen[k]?r2(v):'';
+ const td=(v,k)=>`<td${k==='tot'?' class="tc"':''}>${e(v)}</td>`;
+ const rowHTML=x=>`<tr><td class="l">${e(x.name)}</td>${heads.map(([k])=>td(k==='tot'?x.max:x[k+'M'],k)).join('')}${heads.map(([k])=>td(x[k],k)).join('')}<td>${e(x.g)}</td><td>${e(x.rem)}</td></tr>`;
+ const totMax={q:T.qM,h:T.hM,w:T.wM,p:T.pM,tot:r.max};
+ const totObt={q:sv(T.q,'q'),h:sv(T.h,'h'),w:r.any?r2(T.w):'',p:r.any?r2(T.p):'',tot:r.any?r.obt:''};
+ const vars=`--ff:'${t.font}';--fs:${t.size}pt;--hs:${t.head}pt;--fc:${t.color};--ln:${t.line};--rh:${t.row}mm;--hr:${t.hrow}mm;--tcc:${tc.color};--tcw:${tc.bold?800:400};--tcb:${tc.useBg?tc.bg:'transparent'}`;
+ return `<table class="ms58-sch" style="${vars};width:${t.width}%;align-self:center"><colgroup>${cols.map(v=>`<col style="width:${(v*100/sum).toFixed(2)}%">`).join('')}</colgroup>
+  <tr><th class="ttl" colspan="${cols.length}" style="${bar}">SCHOLASTIC ASSESSMENT (${n?'TERM &amp; ANNUAL':'ANNUAL'})</th></tr>
+  <tr><th rowspan="2">Subject</th><th colspan="${heads.length}">Max Marks</th><th colspan="${heads.length}">Marks Obtained</th><th rowspan="2">Grade</th><th rowspan="2">Remarks</th></tr>
+  <tr>${heads.concat(heads).map(h=>`<th>${h[1]}</th>`).join('')}</tr>${r.rows.map(rowHTML).join('')}
+  <tr class="tot"><td>GRAND TOTAL</td>${heads.map(([k])=>td(totMax[k],k)).join('')}${heads.map(([k])=>td(totObt[k],k)).join('')}<td>${r.any?e(r.g):''}</td><td>${r.any?e(r.rem):''}</td></tr></table>`;
 }
 /* [roman, naam, number] — Promoted to Class hamesha agli kaksha */
 const NAMES=[['I','First'],['II','Second'],['III','Third'],['IV','Fourth'],['V','Fifth'],['VI','Sixth'],['VII','Seventh'],['VIII','Eighth'],['IX','Ninth']];
@@ -19721,32 +19781,28 @@ function sheet(st,ctx){
  const pl=showL?num(c.logoL.size)+2:0, pr=showR?num(c.logoR.size)+2:0;
  const wm=I.W?`<img class="wm" src="${I.W}" style="width:${c.wm.size}mm;height:${c.wm.size}mm;margin-left:${-c.wm.size/2+num(c.wm.x)}mm;margin-top:${-c.wm.size/2+num(c.wm.y)}mm;opacity:${c.wm.opacity/100}">`:'';
  const gr=((jget(K.G,{})[`${ctx.cls}_${ctx.yr}`]||{})[st['ROLL NO.']])||{};
- const gtab=(title,list,key,note)=>`<table><colgroup><col style="width:76%"><col style="width:24%"></colgroup><tr><th colspan="2">${title}${note?'<br>'+note:''}</th></tr>${lines(list).map(n=>`<tr><td class="l">${e(n)}</td><td>${e((gr[key]||{})[n]||(c[key+'Grade']||{})[n]||'')}</td></tr>`).join('')}</table>`;
+ const gtab=(title,list,key,note)=>`<table><colgroup><col style="width:${100-num(c.tbl2.gcol)}%"><col style="width:${num(c.tbl2.gcol)}%"></colgroup><tr><th colspan="2">${title}${note?'<br>'+note:''}</th></tr>${lines(list).map(n=>`<tr><td class="l">${e(n)}</td><td>${e((gr[key]||{})[n]||(c[key+'Grade']||{})[n]||'')}</td></tr>`).join('')}</table>`;
  const sc=scaleRows(c);
  const range=(x,i)=>i===0?`Above ${Math.floor(x.min)}%`:x.min<=0?`Below ${sc[i-1].min}%`:`${x.min}% - ${Math.floor(sc[i-1].min-.001)}%`;
  const sec=st['SECTION']||st['SEC']||st['Section']||'';
- const photo=st['PHOTO']?`<img src="${st['PHOTO']}">`:'<div style="height:33mm"></div>';
+ const t2=c.tbl2, vars2=`--ff:'${t2.font}';--fs:${t2.size}pt;--hs:${t2.head}pt;--fc:${t2.color};--ln:${t2.line};--rh:${t2.row}mm;--hr:${t2.row}mm`;
+ const ph=Math.min(34,Math.max(18,(num(c.photo.w)+7)*100/186)), left=(100-ph)*.512;
  const b=c.border, inset=num(b.gap)+9;
- const body=r.rows.map(x=>`<tr><td class="l">${e(x.name)}</td><td>${x.wM}</td><td>${x.pM}</td><td>${x.max}</td><td>${e(x.w)}</td><td>${e(x.p)}</td><td>${x.tot}</td><td>${e(x.g)}</td><td>${e(x.rem)}</td></tr>`).join('');
  const bar=`background:${c.theme.bar};color:${lum(c.theme.bar)>150?'#111':'#fff'}`;
  return `<div class="ms58-sheet" data-roll="${e(st['ROLL NO.'])}" style="--th:${c.theme.th};--tht:${c.theme.tht};background:${c.theme.paper}">${borderSVG(b)}${wm}
  <div class="ms58-body" style="left:${inset}mm;right:${inset}mm;top:${inset}mm;height:${297-2*inset}mm">
   <div class="ms58-head" style="padding:0 ${pr}mm 0 ${pl}mm">${showL?logo(I.L,c.logoL,'left'):''}${showR?logo(I.R||I.L,c.logoR,'right'):''}
    ${ln(H.school)}${ln(H.runby)}${ln(H.address)}${ln(H.recog,'  |  Medium: '+e(ctx.medium))}</div>
   <div class="ms58-title">${ln(H.title)}${ln(H.session,' '+e(ctx.yr.replace(/-(\d\d)$/,'-20$1')))}</div>
-  <table class="ms58-info"><colgroup><col style="width:42%"><col style="width:40%"><col style="width:18%"></colgroup>
-   <tr><td colspan="2">Student’s Name: <b>${e(st['NAME OF STUDENT'])}</b></td><td class="ph" rowspan="6">${photo}STUDENT’S PHOTO</td></tr>
+  <table class="ms58-info"><colgroup><col style="width:${left}%"><col style="width:${100-ph-left}%"><col style="width:${ph}%"></colgroup>
+   <tr><td colspan="2">Student’s Name: <b>${e(st['NAME OF STUDENT'])}</b></td><td class="ph" rowspan="6">${photoBox(st['PHOTO'],c.photo)}STUDENT’S PHOTO</td></tr>
    <tr><td colspan="2">Father’s Name: <b>${e(st['NAME OF FATHER'])}</b></td></tr>
    <tr><td colspan="2">Mother’s Name: <b>${e(st['NAME OF MOTHER'])}</b></td></tr>
    <tr><td>Date of Birth: <b>${e(st['BIRTH DATE'])}</b></td><td>Roll No.: <b>${e(st['ROLL NO.'])}</b></td></tr>
    <tr><td>Class: <b>${ROMAN[ctx.cls][2]}</b> &nbsp; Section: <b>${e(sec)}</b></td><td>Admission No.: <b>${e(st['AD NO.'])}</b></td></tr>
    <tr><td>Medium: <b>${e(ctx.medium)}</b></td><td>SSSM ID: <b>${e(st['SSSM ID'])}</b></td></tr></table>
-  <table><colgroup><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:18%"></colgroup>
-   <tr><th colspan="9" style="${bar};font-size:11pt">SCHOLASTIC ASSESSMENT (ANNUAL)</th></tr>
-   <tr><th rowspan="2">Subject</th><th colspan="3">Max Marks</th><th colspan="3">Marks Obtained</th><th rowspan="2">Grade</th><th rowspan="2">Remarks</th></tr>
-   <tr><th>Written</th><th>Project</th><th>Total</th><th>Written</th><th>Project</th><th>Total</th></tr>${body}
-   <tr class="tot"><td>GRAND TOTAL</td><td>${r.T.wM}</td><td>${r.T.pM}</td><td>${r.max}</td><td>${r.any?r2(r.T.w):''}</td><td>${r.any?r2(r.T.p):''}</td><td>${r.any?r.obt:''}</td><td>${r.any?e(r.g):''}</td><td>${r.any?e(r.rem):''}</td></tr></table>
-  <div class="ms58-three">${gtab('CO-SCHOLASTIC ACTIVITIES',c.co,'co','(5-Point Scale)')}${gtab('PERSONAL &amp; SOCIAL QUALITIES',c.per,'per')}
+  ${marksTable(r,c,bar)}
+  <div class="ms58-three" style="${vars2};grid-template-columns:${num(t2.co)}fr ${num(t2.per)}fr ${num(t2.scale)}fr">${gtab('CO-SCHOLASTIC ACTIVITIES',c.co,'co','(5-Point Scale)')}${gtab('PERSONAL &amp; SOCIAL QUALITIES',c.per,'per')}
    <table><colgroup><col style="width:19%"><col style="width:37%"><col style="width:44%"></colgroup><tr><th colspan="3">GRADING SYSTEM SCALE</th></tr><tr><th>Grade</th><th>Percentage</th><th>Remarks</th></tr>${sc.map((x,i)=>`<tr><td>${e(x.g)}</td><td>${range(x,i)}</td><td class="l">${e(x.rem)}</td></tr>`).join('')}</table></div>
   <table class="ms58-res"><colgroup><col style="width:25%"><col style="width:26%"><col style="width:22%"><col style="width:27%"></colgroup>
    <tr><td>Result: ${r.failed?'FAIL':r.pass?'PASS':''}</td><td>Percentage: ${r.any?r.per.toFixed(2)+'%':''}</td><td>Overall Grade: ${r.any?e(r.g):''}</td><td>Division: ${r.failed?'-':r.pass?r.divn:''}</td></tr>
@@ -19775,9 +19831,24 @@ function headBox(k){const p='head.'+k, o=D.head[k];
  return `<div style="border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:8px">${text(p+'.text',o.label)}<div class="ms58-row">${color(p+'.color','Colour')}<div><label>Font</label><select data-p="${p}.font">${opts(list(FONTS),o.font)}</select></div><div style="flex:0 0 80px;min-width:80px"><label>Size (pt)</label><input type="number" step="0.5" min="6" max="40" data-p="${p}.size" value="${o.size}"></div><label style="flex:0 0 auto"><input type="checkbox" data-p="${p}.bold"${o.bold?' checked':''}> Bold</label></div></div>`;}
 function imgBox(key,title,path,isWm){return `<div class="ms58-box"><h4>${title}</h4><input type="file" accept="image/*" data-up="${key}"><div class="ms58-row" style="margin-top:8px"><button type="button" class="ms58-btn alt" data-portal="${key}">Portal wala ${isWm?'watermark':'logo'} lo</button><button type="button" class="ms58-btn red" data-rm="${key}">Hatao</button><img id="ms58-th-${key}" alt="" style="height:44px;background:#fff;border-radius:6px;display:none"></div>
  ${slider(path+'.size','Size — chhota / bada (mm)',isWm?30:10,isWm?190:45,1)}${slider(path+'.y','Upar / neeche (mm)',isWm?-100:-10,isWm?100:25,.5)}${slider(path+'.x','Aage / peeche (mm)',isWm?-60:-8,isWm?60:30,.5)}${isWm?slider(path+'.opacity','Halka / gehra (%)',2,45,1):''}</div>`;}
+const defBtn=sec=>`<button type="button" class="ms58-btn alt" data-def="${sec}" style="margin-top:8px">↺ Is hisse ka Default</button>`;
+const numIn=(p,label,min,max,step)=>`<div style="min-width:90px"><label>${label}</label><input type="number" data-p="${p}" min="${min}" max="${max}" step="${step}" value="${getP(p)}"></div>`;
+const chk=(p,label)=>`<label><input type="checkbox" data-p="${p}"${getP(p)?' checked':''}> ${label}</label>`;
+const fontSel=p=>`<div><label>Font</label><select data-p="${p}">${opts(list(FONTS),getP(p))}</select></div>`;
+function styleBoxes(){return `
+ <div class="ms58-box"><h4>Quarterly / Half Yearly ke marks</h4>${chk('exams.q','Quarterly Exam bhi dikhayein')}${chk('exams.h','Half Yearly Exam bhi dikhayein')}
+  <div class="ms58-row">${numIn('exams.qMax','Quarterly Max (har subject)',0,500,1)}${numIn('exams.hMax','Half Yearly Max (har subject)',0,500,1)}</div>${chk('exams.inTotal','In marks ko Total / Percentage / Grade me bhi jodein')}${defBtn('exams')}</div>
+ <div class="ms58-box"><h4>Marks Table — size, font, colour</h4><div class="ms58-row">${fontSel('tbl.font')}${numIn('tbl.size','Font size',5,16,.5)}${numIn('tbl.head','Heading size',5,16,.5)}${color('tbl.color','Text')}${color('tbl.line','Line')}</div>
+  ${slider('tbl.row','Row ki height (mm)',3,14,.2)}${slider('tbl.hrow','Heading row ki height (mm)',3,14,.2)}${slider('tbl.width','Poori table ki width (%)',60,100,1)}
+  <label>Column ki width (bada number = chaudi column)</label><div class="ms58-row">${[['sub','Subject'],['q','Quarterly'],['h','Half Yr'],['w','Written'],['p','Project'],['tot','Total'],['grade','Grade'],['rem','Remarks']].map(a=>numIn('tbl.w.'+a[0],a[1],3,60,1)).join('')}</div>${defBtn('tbl')}</div>
+ <div class="ms58-box"><h4>Total wala Column</h4>${chk('totalCol.bold','Bold')}<div class="ms58-row">${color('totalCol.color','Text colour')}${color('totalCol.bg','Background')}</div>${chk('totalCol.useBg','Background colour lagayein')}${defBtn('totalCol')}</div>
+ <div class="ms58-box"><h4>Neeche ki 3 Tables — size, font, colour</h4><div class="ms58-row">${fontSel('tbl2.font')}${numIn('tbl2.size','Font size',5,14,.2)}${numIn('tbl2.head','Heading size',5,14,.2)}${color('tbl2.color','Text')}${color('tbl2.line','Line')}</div>
+  ${slider('tbl2.row','Row ki height (mm)',3,10,.2)}<div class="ms58-row">${numIn('tbl2.co','Co-Scholastic width',10,70,1)}${numIn('tbl2.per','Qualities width',10,70,1)}${numIn('tbl2.scale','Grading width',10,70,1)}${numIn('tbl2.gcol','Grade column %',12,50,1)}</div>${defBtn('tbl2')}</div>
+ <div class="ms58-box"><h4>Student Photo Frame</h4><label>Frame</label><select data-p="photo.style">${opts(FRAMES,D.photo.style)}</select><div class="ms58-row">${color('photo.c1','Frame colour')}${color('photo.c2','Doosra colour')}</div>
+  ${slider('photo.th','Frame ki motai (mm)',.2,2,.1)}${slider('photo.w','Photo width (mm)',18,50,1)}${slider('photo.h','Photo height (mm)',20,55,1)}${defBtn('photo')}</div>`;}
 function subTable(){
- const s=D.subjects[fCls];
- return `<div class="ms58-tw"><table><tr><th>Marksheet par naam</th><th>Marks Entry wala subject</th><th>Written Max</th><th>Written Min</th><th>Project Max</th><th>Project Min</th><th></th></tr>${s.map((x,i)=>`<tr>${['name','src','wMax','wMin','pMax','pMin'].map((f,j)=>`<td><input type="${j>1?'number':'text'}" data-p="subjects.${fCls}.${i}.${f}" value="${esc(x[f])}" style="min-width:${j>1?58:120}px"></td>`).join('')}<td><button type="button" class="ms58-btn red" data-del="${i}" title="Subject delete">✕</button></td></tr>`).join('')}</table></div>
+ const s=D.subjects[fCls], X=D.exams, ex=(X.q?['qMax']:[]).concat(X.h?['hMax']:[]);
+ return `<div class="ms58-tw"><table><tr><th>Marksheet par naam</th><th>Marks Entry wala subject</th><th>Written Max</th><th>Written Min</th><th>Project Max</th><th>Project Min</th>${X.q?'<th>Quarterly Max</th>':''}${X.h?'<th>Half Yearly Max</th>':''}<th></th></tr>${s.map((x,i)=>`<tr>${['name','src','wMax','wMin','pMax','pMin',...ex].map((f,j)=>`<td><input type="${j>1&&j<6?'number':'text'}" data-p="subjects.${fCls}.${i}.${f}" value="${esc(x[f]==null?'':x[f])}"${j>5?' inputmode="numeric" placeholder="'+X[f]+'"':''} style="min-width:${j>1?58:120}px"></td>`).join('')}<td><button type="button" class="ms58-btn red" data-del="${i}" title="Subject delete">✕</button></td></tr>`).join('')}</table></div>
  <div class="ms58-row" style="margin-top:8px"><button type="button" class="ms58-btn" data-act="add">+ Subject jodein</button><button type="button" class="ms58-btn alt" data-act="import">Portal ki subject list se lao</button></div>`;
 }
 function initFormat(cfg,imgs){
@@ -19797,6 +19868,7 @@ function initFormat(cfg,imgs){
   <div class="ms58-box"><h4>Neeche ka hissa (har line = ek item)</h4>${area('co','Co-Scholastic Activities',5)}<div id="ms58-gr-co">${gradeRows('co')}</div>${area('per','Personal & Social Qualities',7)}<div id="ms58-gr-per">${gradeRows('per')}</div>${area('scale','Grading Scale (Grade|kam se kam %|Remark)',8)}
    <div class="ms58-row"><div>${text('div.first','First Division %')}</div><div>${text('div.second','Second %')}</div><div>${text('div.third','Third %')}</div></div>
    ${text('sign1','Sign 1')}${text('sign2','Sign 2')}${text('sign3','Sign 3')}</div>
+ ${styleBoxes()}
  </fieldset>
  <div class="ms58-sticky"><div class="ms58-box"><h4>Live Preview</h4><select id="ms58-zoom">${opts({'0.4':'40%','0.55':'55%','0.7':'70%','1':'100%'},String(zoom))}</select><div class="ms58-scroll" style="margin-top:8px"><div id="ms58-preview"></div></div></div></div></div>
  <div class="ms58-modal" id="ms58-bmodal"></div></div>`;
@@ -19819,6 +19891,7 @@ function onInput(ev){
  setP(p,v);
  if(p==='co'||p==='per')$('ms58-gr-'+p).innerHTML=gradeRows(p);
  $('ms58-format-root').querySelectorAll(`[data-p="${p}"]`).forEach(x=>{if(x!==el&&x.type!=='checkbox')x.value=v;});
+ if(p.startsWith('exams.'))$('ms58-subs').innerHTML=subTable();
  preview();
 }
 function onClick(ev){
@@ -19829,6 +19902,7 @@ function onClick(ev){
  if(t.id==='ms58-bclose'){$('ms58-bmodal').classList.remove('open');return;}
  if(locked){if(a==='reset')alert('Pehle Edit par click karein.');return;}
  if(a==='reset'){if(confirm('Format default par wapas karein? (Save karne par hi pakka hoga)'))initFormat(clone(DEF),{L:'',R:'',W:''});return;}
+ if(t.dataset.def){const k=t.dataset.def;D[k]=clone(DEF[k]);$('ms58-fs').querySelectorAll(`[data-p^="${k}."]`).forEach(x=>{const v=getP(x.dataset.p);if(x.type==='checkbox')x.checked=!!v;else x.value=v;});if(k==='exams')$('ms58-subs').innerHTML=subTable();return preview();}
  if(a==='border'||t.id==='ms58-preview')return borderModal();
  if(t.dataset.bd){D.border.style=t.dataset.bd;borderModal();return preview();}
  if(t.dataset.portal){const k=t.dataset.portal;const src=k==='W'?(typeof watermarkDataURL!=='undefined'?watermarkDataURL:''):(typeof logoDataURL!=='undefined'?logoDataURL:'');if(!src)return alert('Portal me pehle se koi image upload nahi hai.');DI[k]=src;thumbs();return preview();}
@@ -19878,7 +19952,7 @@ let gen=null;
 const classList=(cls,yr)=>students.filter(s=>cleanString(s['CLASS'])===cls&&cleanString(s['YEAR'])===cleanString(yr)&&has(s['ROLL NO.'])).sort((a,b)=>num(a['ROLL NO.'])-num(b['ROLL NO.']));
 function initCreate(){
  const root=$('ms58-create-root'), cur=(typeof getPortalYear==='function'?getPortalYear():'2026-27'); gen=null;
- root.innerHTML=`<div class="ms58-stage"><div class="ms58-hero"><h2>🎬 Create Marksheet — कक्षा 5वी और 8वी</h2><p>सत्र और कक्षा चुनें, फिर Generate Marksheet दबाएँ। अंक Marks Entry की Annual परीक्षा से आते हैं।</p></div>
+ root.innerHTML=`<div class="ms58-stage"><div class="ms58-hero"><h2>🎬 Create Marksheet — कक्षा 5वी और 8वी</h2><p>सत्र और कक्षा चुनें, फिर Generate Marksheet दबाएँ। अंक Marks Entry से आते हैं (Annual, और Format में चुनने पर Quarterly / Half Yearly)।</p></div>
  <div class="ms58-box ms58-row"><div><label>सत्र (Year)</label><select id="ms58-year">${opts(list(PORTAL_YEARS),cur)}</select></div><div><label>कक्षा (Class)</label><select id="ms58-class">${opts(list(CLASSES),'5TH')}</select></div>
   <div><label>Exam Medium</label><select id="ms58-medium">${opts(list(['Hindi','English','Sanskrit','Urdu']),loadCfg().medium)}</select></div><div><label>Date of Issue</label><input type="text" id="ms58-date" value="${new Date().toLocaleDateString('en-GB')}"></div>
   <button type="button" class="ms58-btn" data-act="gen">⚡ Generate Marksheet</button></div>
@@ -19893,7 +19967,7 @@ function generate(){
  gen={ctx,l};
  const miss=l.filter(s=>compute(s,ctx).missing.length);
  out.innerHTML=`<div class="ms58-box"><h4>कुल ${l.length} छात्र — Roll No</h4>${l.map(s=>`<button type="button" class="ms58-chip" data-go="${esc(s['ROLL NO.'])}">${esc(s['ROLL NO.'])}</button>`).join('')}
-  ${miss.length?`<p style="color:#fca5a5;margin:8px 0 0;font-size:.85rem">⚠️ इन Roll No के कुछ विषयों के Annual अंक नहीं मिले (या विषय का नाम मेल नहीं खाता): ${miss.map(s=>esc(s['ROLL NO.'])).join(', ')}</p>`:''}
+  ${miss.length?`<p style="color:#fca5a5;margin:8px 0 0;font-size:.85rem">⚠️ इन Roll No के कुछ अंक नहीं मिले (या विषय का नाम मेल नहीं खाता): ${miss.map(s=>esc(s['ROLL NO.'])).join(', ')}</p>`:''}
   <div class="ms58-row" style="margin-top:10px;justify-content:flex-start"><button type="button" class="ms58-btn go" data-act="print">🖨️ Print</button><button type="button" class="ms58-btn" data-act="pdf">📄 Save to PDF</button><button type="button" class="ms58-btn alt" data-act="grades">✏️ Co-Scholastic / Qualities Grade भरें</button></div></div>
   <div id="ms58-grades"></div><div class="ms58-scroll"><div id="ms58-pages" style="zoom:.75"></div></div>`;
  render();
